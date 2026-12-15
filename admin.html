@@ -6,12 +6,14 @@
 <meta name="referrer" content="no-referrer">
 <title>Painel de TVs • ADM Porto Franco</title>
 <link rel="icon" href="simbolo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=3">
+<link rel="stylesheet" href="admin.css?v=4">
 <script defer src="vendor/supabase-2.120.1.js"></script>
 <script defer src="config.js"></script>
 <script defer src="render.js"></script>
 <script defer src="painel.js?v=3"></script>
-<script defer src="admin.js?v=3"></script>
+<script defer src="acesso.js?v=4"></script>
+<script defer src="admin.js?v=4"></script>
+<script defer src="acesso-admin.js?v=4"></script>
 </head>
 <body>
 <section id="telaLogin">
@@ -95,7 +97,10 @@
           <div id="molduraPrevia"><iframe title="Prévia da programação" id="previaBloco" tabindex="-1"></iframe><div id="divisoes"></div></div>
         </div>
         <div id="conectadas"></div>
-        <p id="orientacao" class="ajuda"></p>
+        <div class="acesso-bloco">
+          <button type="button" class="btn primario" id="btnLiberar" aria-haspopup="dialog">Liberar TVs</button>
+          <p id="orientacao" class="ajuda"></p>
+        </div>
       </div>
       <div class="painel modos">
         <h2>Modo de exibição</h2>
@@ -129,6 +134,20 @@
       </div>
 
   </main>
+  <dialog id="janelaAcesso" aria-labelledby="tituloAcesso" aria-describedby="ajudaAcesso">
+    <form id="formAcesso" autocomplete="off">
+      <div class="acesso-topo">
+        <div><div class="linhaTit" id="nomeAcesso"></div><h2 id="tituloAcesso">Liberar TVs</h2></div>
+        <button class="btn peq" type="button" id="fecharAcesso">Fechar</button>
+      </div>
+      <p id="ajudaAcesso">Digite o PIN de 6 números que aparece em cada TV. Se as telas estiverem em outra sala, peça a alguém de lá para ler os números.</p>
+      <div id="linhasAcesso"></div>
+      <div class="acesso-rodape"><span id="validadePIN"></span><button class="btn" type="button" id="renovarAcesso">Novo PIN</button></div>
+      <div class="msg" id="retornoAcesso" role="status"></div>
+      <button class="btn primario" id="enviarAcesso" type="submit" disabled>Confirmar liberação</button>
+      <p class="ajuda">A autorização fica salva no perfil das TVs. O Power BI e o PI Vision podem pedir o login corporativo nesse computador.</p>
+    </form>
+  </dialog>
   <dialog id="edicao" aria-labelledby="tituloForm"><div class="grade">
       <!-- FORMULÁRIO -->
       <form class="painel" id="form">
@@ -189,7 +208,7 @@
           <input type="number" id="recarregar" min="0" max="1440" value="15">
           <p class="ajuda">Zero mantém a página aberta. O próprio sistema controla os dados dos indicadores.</p>
           <details class="segredo"><summary>Acesso dos relatórios no PC das TVs</summary>
-            <p>O endereço fica cifrado. A chave fica neste perfil do navegador. Na primeira vez, copie o link privado de cada TV no painel e abra no PC dedicado. Guarde esses links em local restrito. Se trocar de perfil administrativo, importe um dos links privados aqui.</p>
+            <p>Depois de salvar, clique em Liberar TVs abaixo da prévia do bloco e digite os PINs. A chave fica neste perfil do navegador. Guarde uma cópia de um link privado em local restrito para recuperar o acesso em outro perfil administrativo.</p>
             <button type="button" class="btn peq" id="btnImportar">Importar link privado</button>
           </details>
         </div>

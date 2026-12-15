@@ -444,9 +444,10 @@ function painelAtual() {
       terminal.append(nome,acao);area.append(terminal);
     }
   }
-  $("orientacao").textContent=lerChave()
-    ?"Relatórios protegidos. Abra cada link privado uma vez no perfil das TVs. Guarde os links em local restrito."
-    :"No PC das TVs, use Win + P → Estender. Abra um link por janela e pressione F11 em cada uma.";
+  $("orientacao").textContent=ident.length
+    ?"Autorize o Power BI e o PI Vision pelo PIN das telas, sem abrir links privados."
+    :"Primeiro, vincule os códigos em Configurar TVs.";
+  $("btnLiberar").disabled=!ident.some(t=>t.posicao>=1 && t.posicao<=g.n);
   document.querySelectorAll("#escolhas button").forEach(b=>{
     const ativo=b.dataset.modo===modoAtivo;
     b.classList.toggle("sel",ativo); b.setAttribute("aria-pressed",String(ativo));
@@ -843,7 +844,7 @@ $("form").addEventListener("submit", async e => {
     const depois=[caminho,...TVRender.imagens(layoutFinal)].filter(Boolean);
     const st=status({...dados,ativo:editando?editando.ativo:true});
     const recado=st!=="noar"?"Salvo. Situação atual · "+NOMES[st]:!permite(dados)?"Salvo na fila. Troque o modo de exibição para visualizar.":tipo==="web"?
-      "Relatório salvo. Na primeira configuração, abra o link privado de cada TV no PC dedicado.":tipo==="trizy"?
+      "Relatório salvo. Na primeira vez, clique em Liberar TVs abaixo da prévia do bloco.":tipo==="trizy"?
       "Fila salva. Verifique a conexão com o robô no perfil das TVs.":"Conteúdo enviado para as TVs.";
     $("edicao").close();notificar(recado);
     $("msgControle").scrollIntoView({block:"nearest",behavior:"smooth"});
@@ -912,7 +913,7 @@ async function carregar(){
   if(pedido!==pedidoLista || tvCfg.id!==id) return;
   if(error){$("lista").textContent="Erro ao carregar. "+error.message;return;}
   composicao=data.filter(PFO.controle).sort((a,b)=>Date.parse(b.atualizado_em)-Date.parse(a.atualizado_em))[0]||null;
-  modoAtivo=PFO.modo(data);itens=data.filter(i=>!PFO.controle(i));
+  modoAtivo=PFO.modo(data);itens=data.filter(i=>!PFO.controle(i) && !AcessoTV.ehPedido(i));
   if(itens.some(i=>i.tipo==="web" && !i.url?.startsWith("pfo1.") && status(i)==="noar"))
     notificar("Há um link antigo sem proteção. Edite o item e salve novamente para cifrar o endereço.",true);
   desenharLista();painelAtual();await carregarParede();

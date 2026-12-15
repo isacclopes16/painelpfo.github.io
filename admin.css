@@ -304,3 +304,37 @@ button:focus-visible,a:focus-visible,.tipos label:focus-within,.archivo:focus-vi
  #edicao .linha2{grid-template-columns:repeat(2,minmax(0,1fr))}
  .instalar .cmd{max-width:78vw}
 }
+
+/* Autorização dos relatórios no computador de exibição */
+.acesso-bloco{display:flex;align-items:center;gap:14px;border-top:1px solid #e3edf0;padding-top:12px;margin-top:9px}
+#orientacao{border:0;padding:0;margin:0}
+#btnLiberar{white-space:nowrap}
+#janelaAcesso{margin:auto;border:0;border-radius:20px;box-shadow:0 20px 90px #001d2d42;width:min(550px,95vw);max-height:94dvh;color:var(--texto)}
+#janelaAcesso::backdrop{background:#072336bb;backdrop-filter:blur(3px)}
+#formAcesso{padding:26px}
+.acesso-topo,.acesso-rodape,.linhaPIN{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.acesso-topo h2{font-size:26px;letter-spacing:-.04em;margin-top:3px}
+#nomeAcesso{color:#006d5f}
+#ajudaAcesso{font-size:14px;line-height:1.5;color:#3c5768;margin:15px 0}
+#linhasAcesso{display:grid;gap:9px}
+.linhaPIN{background:#f1f6f8;border-radius:12px;padding:15px;border:1px solid #e3ecf0}
+.linhaPIN.confirmada{background:#e6f9f0;border-color:#ace2cd}
+.linhaPIN label{font-size:15px;margin:0 0 5px;color:#102f46}
+.linhaPIN span{font-size:13px;color:#406073;display:block}
+.linhaPIN.confirmada span{color:#006454;font-weight:600}
+.linhaPIN .digitos{font-size:21px;letter-spacing:.15em;font-weight:650;width:152px;max-width:45%;font-variant-numeric:tabular-nums;text-align:center}
+.linhaPIN .digitos::placeholder{color:#93aaba;font-weight:400}
+.linhaPIN .digitos[aria-invalid=true]{border-color:#b43724}
+.linhaPIN.confirmada::after{content:"✓";color:#006653;font-weight:700;font-size:23px}
+#enviarAcesso{width:100%;padding:13px;margin:13px 0 5px}
+#enviarAcesso:disabled{cursor:default}
+#retornoAcesso{line-height:1.5;margin:5px 0}
+.acesso-rodape{margin:9px 0 2px;color:#456170;font-size:13px}
+#renovarAcesso{font-size:13px;color:#056a5d;background:transparent;text-decoration:underline;text-underline-offset:3px;padding:9px}
+@media(max-width:580px){
+  #formAcesso{padding:18px}
+  .linhaPIN{padding:12px;gap:8px}
+  .linhaPIN .digitos{font-size:18px;letter-spacing:.1em}
+  .acesso-bloco{gap:10px}
+  #orientacao{font-size:11px}
+}

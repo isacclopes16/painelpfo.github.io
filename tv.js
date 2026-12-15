@@ -17,6 +17,7 @@ let versao="", bloco=null, pos=0, lista=[], zonas=[], pano=null, timer, consulta
 let direto=false, testePrevia=0, ultimoSinal=0;
 let recebida=false, falhas=0, ultimaData="", ultimaLista=[], ultimaHora=0, identificando=false;
 let chavePendente=chaveInicial;
+let receptor=null;
 const texto = (tag,classe,valor) => {
   const n=document.createElement(tag); n.className=classe; n.textContent=valor; return n;
 };
@@ -78,6 +79,7 @@ async function conteudo(b,dados) {
   }));
 }
 function limpar() {
+  receptor?.encerrar();
   $("telas").replaceChildren(); $("painel").replaceChildren();
   $("teste").hidden=$("painel").hidden=true;
   bloco=pano=null; pos=0; versao=""; lista=[]; zonas=[]; ultimaLista=[];
@@ -134,9 +136,10 @@ async function sincronizar() {
       }
       const dados=b.tv_informativos; delete b.tv_informativos;
       b.modo_exibicao=PFO.modo(dados);
-      const itens=await conteudo(b,dados.filter(i=>!PFO.controle(i)));
+      const itens=await conteudo(b,dados.filter(i=>!PFO.controle(i) && !AcessoTV.ehPedido(i)));
       const mudou=!bloco || b.grade!==bloco.grade || b.id!==bloco.id || pos!==numero;
       bloco=b; lista=itens; pos=numero; ultimaData="";
+      receptor?.verificar(dados,b.id,numero);
       document.title=(pos?"TV "+pos:"Prévia")+" • "+b.nome;
       if (mudou) montar();
       tique();
@@ -190,7 +193,7 @@ function criar(item) {
       aviso(el,item.titulo,app+"  ·  Verifique o acesso no PC das TVs");
     }
     else if (!item.url?.startsWith("pfo1.")) aviso(el,"Link antigo","Edite o relatório no painel para configurar o acesso protegido.");
-    else if (!item.endereco) aviso(el,"Relatório protegido","Reabra esta TV pelo link privado do painel administrativo.");
+    else if (!item.endereco) aviso(el,"Relatório protegido","No painel administrativo, clique em Liberar TVs e informe o PIN que aparecer aqui.");
     else { el._web=item; el._em=Date.now(); el.append(web(item)); }
   } else if (item.tipo==="montado" && item.layout?.pfo==="trizy-v1") {
     if(previa) aviso(el,item.titulo,"Trizy  ·  Confira a fila no PC das TVs");
@@ -386,6 +389,11 @@ else {
     const cliente=supabase.createClient(cfg.url,cfg.key,{auth:{
       storageKey:"pfo_tv_visitante",persistSession:false,autoRefreshToken:false,detectSessionInUrl:false
     }});
+    if(codigo && !previa && window===top){
+      receptor=CriarReceptorTV(cliente,codigo,()=>{
+        chavePendente=null;versao="";ultimoSinal=Date.now();sincronizar();
+      });
+    }
     PFO.conectar(cliente,()=>{ultimoSinal=Date.now();sincronizar();},ok=>{
       direto=ok;
       document.documentElement.dataset.canal=ok?"direto":"reserva";
