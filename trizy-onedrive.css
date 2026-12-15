@@ -191,3 +191,14 @@ table{font-size:1.35cqh}th,td{padding:.65cqh .24cqw;white-space:nowrap}
 footer{padding:0 1cqw;background:#e7edf3;font-size:1.25cqh}#espera{padding:2cqh 2cqw}
 @container(aspect-ratio > 2.5){#numeros{grid-template-rows:20% 4% 23% minmax(0,1fr)}}
 @container(aspect-ratio < 1.3){.identidade-titulo b{font-size:2.7cqw}.identidade-titulo span{display:block;font-size:2.2cqw}.coleta{font-size:2.3cqw}.resumo-kpis{grid-template-columns:repeat(3,1fr)}#numeros{grid-template-rows:29% 3% 24% minmax(0,1fr)}.kpi span{font-size:2.25cqw}.kpi strong{font-size:4.8cqw}.etapas{grid-template-columns:repeat(3,1fr)}.etapas article span{font-size:2.3cqw}.etapas article b{font-size:4.5cqw}.analises{grid-template-columns:1fr;grid-template-rows:52% 1fr}table{font-size:1.6cqw}.tempo-linha{font-size:2cqw}.secao-titulo h2,.produto-box h2,.tempo-box h2{font-size:2.8cqw}}
+
+/* PFO: ranking por setor e matriz de etapas com maior tempo destacado */
+.etapas{grid-template-columns:repeat(6,minmax(0,1fr))}.etapas article{border-top-color:#2a6594}.etapas article:nth-child(1){border-top-color:#a8b6c8}.etapas article:nth-child(2),.etapas article:nth-child(3){border-top-color:#b88326}.etapas article:nth-child(6){border-top-color:#278051}.etapas article b{font-size:3.9cqh}.etapas article p{font-size:1.15cqh}.fase-media{font-size:1.15cqh;color:#466077;font-weight:600}
+#numeros{grid-template-rows:17% 4% 19% minmax(0,1fr)}
+.analises{grid-template-columns:61% minmax(0,1fr)}
+.painel-titulo{display:flex;justify-content:space-between;align-items:center;gap:.5cqw}.painel-titulo span{color:#50677c;font-size:1.15cqh}
+.pior-setor{padding:.7cqh .5cqw;margin:.5cqh 0;background:#edf5ed;border-left:.22cqw solid #26713b;font-size:1.44cqh;font-weight:650;color:#235434}.pior-setor.fora{background:#fceeee;border-left-color:#b32e35;color:#8b2429}
+.produto-box table{font-size:1.27cqh}.produto-box th,.produto-box td{padding:.38cqh .2cqw}.produto-box h2{margin:.3cqh 0}
+.num-ruim{color:#b12a30;font-weight:750}.num-bom{color:#237344;font-weight:650}.gargalo{background:#fff1da;color:#805817;font-weight:750}
+@container(aspect-ratio < 1.3){.etapas{grid-template-columns:repeat(3,1fr)}#numeros{grid-template-rows:28% 3% 23% minmax(0,1fr)}.analises{grid-template-columns:1fr;grid-template-rows:62% 1fr}.produto-box table{font-size:1.85cqw}.pior-setor{font-size:2.4cqw}.fase-media{display:none}}
+@container(aspect-ratio > 2.5){.etapas{grid-template-columns:repeat(6,1fr)}}

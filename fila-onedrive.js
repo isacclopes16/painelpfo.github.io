@@ -127,9 +127,9 @@
 
   // Horários explícitos, sem usar finalização ou pesagem como substituto de saída da portaria.
   const nomesHora=[
-    ["DATACHEGADA","DATAHORACHEGADA","CHEGADATRIZY","CHEGADA","HORACHEGADA"],
-    ["INICIOJANELA","HORAINICIOJANELA","DATAHORAINICIOJANELA","DATAINICIOJANELA","JANELAINICIO","HORAINICIAL","HORAINICIO"],
-    ["DATACHAMADA","DATAHORACHAMADA","CHAMADA","HORACHAMADA"],
+    ["DATACHEGADA","DATAHORACHEGADA","DATACHEGADAPATIO","DATAHORACHEGADAPATIO","CHEGADATRIZY","CHEGADA","HORACHEGADA"],
+    ["INICIOJANELA","HORAINICIOJANELA","DATAHORAINICIOJANELA","DATAINICIOJANELA","JANELAINICIO","HORAINICIAL","HORAINICIO","JANELAHORAINICIO","JANELAHORAINICIAL"],
+    ["DATACHAMADA","DATAHORACHAMADA","CHAMADA","HORACHAMADA","DATASAIDAPATIO","DATAHORASAIDAPATIO"],
     ["DATAENTRADATERMINAL","DATAHORAENTRADATERMINAL","ENTRADATERMINAL","DATAENTRADA","ENTRADATRIZY"],
     ["DATAPESAGEMENTRADA","DATAHORAPESAGEMENTRADA","PESAGEMENTRADA","DATAPESADAENTRADA"],
     ["DATAPESAGEMSAIDA","DATAHORAPESAGEMSAIDA","PESAGEMSAIDA","DATAPESADASAIDA"],
@@ -151,62 +151,102 @@
   const media=a=>a.length?a.reduce((s,n)=>s+n,0)/a.length:null;
   const chaveDia=t=>Math.floor((t-FUSO)/DIA)*DIA+FUSO;
   const cancelado=s=>/CANCEL|REPROV|RECUS/.test(normal(s));
-  function detalhes(agenda,statusReal,movimentos,base){
-    const linhas=new Map(), extras=new Map(), recusados=new Set();
-    const campos=[nomeId,...nomesHora];
+  // Regras PFO V17: aberto com chegada, idade da janela <3 dias, NF é evento distinto de pesagem.
+  function fasePFO(evento){
+    const s=normal(evento);
+    if(!s||/AGENDAD|AGUARDANDO CHEGADA|TRANSITO PARA/.test(s))return -1;
+    if(cancelado(s)||/^SAIDA (DO |DA )?(TERMINAL|UNIDADE|PLANTA)|^PORTARIA DE SAIDA|^FINALIZADO/.test(s))return -1;
+    if(/^NF\b|NOTA FISCAL|^NOTA LIBERADA/.test(s))return 4;
+    if(/PESAGEM|BALANCA/.test(s))return 3;
+    if(/^(CHEGADA|ENTRADA).*PATIO|^PORTARIA DE ENTRADA|^CHEGADA|^RETIRADA.*ORDEM/.test(s))return 0;
+    if(/^SAIDA (DO )?PATIO|CHAMAD|CLASSIFICACAO|EM TRANSITO|EMISSAO|ORDEM DE CARREGAMENTO/.test(s))return 1;
+    if(/ENTRADA|UNIDADE|PLANTA|FABRICA|ILHA|DESCARGA|CARREGAMENTO|CARGA/.test(s))return 2;
+    if(/PATIO/.test(s))return 0;
+    return -2;
+  }
+  const falhaIntegracao=s=>/^9$|(?:status(?:_id)?|\bid|agendamento_integracao)["']?\s*[:=]\s*["']?9\b/i.test(s??"");
+  const estat=a=>({n:a.length,media:media(a)});
+  const maior=a=>a.length?a.reduce((m,v)=>Math.max(m,v),0):null;
+  function calcularLocal(agenda,statusReal,movimentos){
+    const linhas=new Map(),extras=new Map();
+    const campos=[nomeId,...nomesHora,["DATANF","DATAHORANF","DATAEMISSAONF","DATANOTALIBERADA","NOTALIBERADA","NFEMITIDA","DATAHORALIBERACAONF"]];
     function auxiliar(txt,ehStatus=false){
       if(!txt)return;
-      // Arquivos complementares só podem preencher horários explicitamente nomeados e ligados ao ID.
       ler(txt,[],(id,...v)=>{
-        if(!id)return;const st=ehStatus?v.pop():null;
-        if(cancelado(st))recusados.add(id);
-        const ant=extras.get(id)||Array(7).fill(null);
-        v.forEach((s,i)=>{const t=horario(s);if(t!==null)ant[i]=ant[i]===null?t:(i===6?Math.max(ant[i],t):Math.min(ant[i],t));});
+        if(!id)return;
+        const st=ehStatus?v.pop():null;
+        const ant=extras.get(id)||{h:Array(8).fill(null),st:""};
+        if(st)ant.st=st;
+        v.forEach((s,i)=>{const t=horario(s);if(t!==null)ant.h[i]=ant.h[i]===null?t:(i===6?Math.max(ant.h[i],t):Math.min(ant.h[i],t));});
         extras.set(id,ant);
       },ehStatus?[...campos,["STATUSTRIZY","STATUSTEXTO"]]:campos);
     }
-    auxiliar(statusReal,true);auxiliar(movimentos,false);
+    // Um complemento indisponível não invalida a agenda. Sinaliza a perda de cobertura.
+    let erros=0;
+    for(const [csv,st] of [[statusReal,true],[movimentos,false]]){try{auxiliar(csv,st);}catch{erros++;}}
+    let quando=0,ausentes=0,temProduto=false;
     ler(agenda,colunas,(dia,id,placa,codigo,status,event,fim,integracao,coleta,produto,...horas)=>{
-      if(!id)return;
-      const t=data(coleta,true),d=data(dia),ant=linhas.get(id);
-      if(ant&&(ant.t>t||(ant.t===t&&ant.d>d)))return;
+      const t=data(coleta,true),d=data(dia);quando=Math.max(quando,t);
+      if(!id){ausentes++;return;}
+      const ant=linhas.get(id);if(ant&&(ant.t>t||(ant.t===t&&ant.d>d)))return;
       const h=horas.map((s,i)=>horario(s,d,i===1));
       const ext=extras.get(id);
-      if(ext)ext.forEach((v,i)=>{if(h[i]==null)h[i]=v;});
-      const falha=/^9$|(?:status(?:_id)?|\bid)["']?\s*[:=]\s*["']?9\b/i.test(integracao);
-      linhas.set(id,{t,d,h,falha,cancel:cancelado(status)||cancelado(event)||recusados.has(id),e:etapa(event),final:!!fim||+codigo===6||finalizado(status)||finalizado(event),p:produtoIndex(produto),temProduto:produto!==null});
-    },[nomeProd,...nomesHora]);
-    const hoje=chaveDia(base.quando),concluidas=[],esperas=[],porHora=Array.from({length:24},()=>[]),porEtapa=Array.from({length:5},()=>[]),prod=produtos.map(()=>({abertos:[],saidas:[]}));
-    let saidas=0,semHorario=0,abertos=0,abertosSemHorario=0,aguardando=0,temProduto=false,etapasAtual=[0,0,0,0,0];
+      if(ext)ext.h.forEach((v,i)=>{if(h[i]==null)h[i]=v;});
+      temProduto ||= produto!==null;
+      const cancel=+codigo===5||cancelado(status)||cancelado(event)||cancelado(ext?.st);
+      const final=!!fim||+codigo===6||finalizado(status)||finalizado(ext?.st)||/^SAIDA (DO |DA )?(TERMINAL|UNIDADE|PLANTA)|^PORTARIA DE SAIDA|^FINALIZADO/.test(normal(event))||h[6]!=null;
+      let e=fasePFO(event);
+      // Um horário confirmado pode completar a fase; pesagem de saída não significa NF liberada.
+      if(h[7]!=null&&h[7]<=t)e=Math.max(e,4);
+      else if([h[4],h[5]].some(x=>x!=null&&x<=t))e=Math.max(e,3);
+      else if(h[3]!=null&&h[3]<=t)e=Math.max(e,2);
+      else if(h[2]!=null&&h[2]<=t)e=Math.max(e,1);
+      else if(h[0]!=null&&h[0]<=t)e=Math.max(e,0);
+      linhas.set(id,{t,d,h,e,cancel,final,falha:falhaIntegracao(integracao),p:produtoIndex(produto),placa:placa.toUpperCase().replace(/[^A-Z0-9]/g,"")});
+    },[nomeProd,...nomesHora,campos[8]]);
+    if(!quando||!linhas.size)throw Error("Nenhum agendamento válido.");
+    const hoje=chaveDia(quando),concluidas=[],esperas=[],porHora=Array.from({length:24},()=>[]),porEtapa=Array.from({length:5},()=>[]),faseAtual=Array.from({length:6},()=>[]),prod=produtos.map(()=>({abertos:[],saidas:[],etapas:Array.from({length:5},()=>[]),fase:Array(6).fill(0),falhas:0}));
+    const etapas=Array(6).fill(0),placas=new Set();
+    let saidas=0,semHorario=0,abertos=0,abertosSemHorario=0,aguardando=0,semPlaca=0,falhas=0,antigos=0,fora=0,desconhecidos=0,agendadosHoje=0;
     for(const r of linhas.values()){
-      if(r.cancel||r.falha)continue;
-      temProduto ||= r.temProduto;
-      const [ch,jan,call,ent,pes1,pes2,sai]=r.h;
-      const atual=r.d>=hoje-2*DIA&&r.d<=hoje+DIA&&base.quando-r.t<=40*60000;
+      if(r.cancel)continue;
+      if(r.d===hoje)agendadosHoje++;
+      const [ch,jan,call,ent,pes1,pes2,sai,nf]=r.h;
+      const recente=r.d>=hoje-2*DIA&&r.d<=hoje+DIA&&quando-r.t<=40*60000;
+      const chegou=(ch!=null&&ch<=quando)||r.e>=0;
       const inicio=ch==null||jan==null?null:(ch<jan?(call!=null&&call>=ch&&call<jan?call:jan):ch);
-      const saiu=sai!=null&&sai<=base.quando&&chaveDia(sai)===hoje;
+      const saiu=sai!=null&&sai<=quando&&chaveDia(sai)===hoje;
+      const g=prod[r.p];
       if(saiu){
         saidas++;
-        if(inicio==null||sai<inicio||sai<ch){semHorario++;continue;}
+        // Falhas de integração não entram na média das saídas (V17).
+        if(r.falha||inicio==null||sai<inicio||sai<ch){semHorario++;continue;}
         const dur=(sai-inicio)/60000;
-        concluidas.push(dur);prod[r.p].saidas.push(dur);
+        concluidas.push(dur);g.saidas.push(dur);
         porHora[new Date(sai-FUSO).getUTCHours()].push(dur);
+        // Mesmos cinco intervalos do resumo V17. Não estimar eventos ausentes.
         const limites=[inicio,call,ent,pes1,pes2,sai];
-        for(let i=0;i<5;i++){const a=limites[i],b=limites[i+1];if(a!=null&&b!=null&&b>=a&&b-a<=72*3600000)porEtapa[i].push((b-a)/60000);}
-      }else if(atual&&!r.final&&sai==null&&r.e>=0){
-        abertos++;
-        if(ch!=null&&jan!=null&&ch<jan&&jan>base.quando&&r.e===0){aguardando++;continue;}
-        etapasAtual[r.e]++;
-        if(inicio==null||inicio>base.quando){abertosSemHorario++;continue;}
-        const dur=(base.quando-inicio)/60000;esperas.push(dur);prod[r.p].abertos.push(dur);
-      }
+        for(let i=0;i<5;i++){const a=limites[i],b=limites[i+1];if(a!=null&&b!=null&&b>=a&&b-a<=72*3600000){const min=(b-a)/60000;porEtapa[i].push(min);g.etapas[i].push(min);}}
+      }else if(!r.final&&chegou){
+        if(r.d<hoje-2*DIA){antigos++;continue;}
+        if(!recente){fora++;continue;}
+        if(r.e<0){desconhecidos++;continue;}
+        const antes=r.e===0&&jan!=null&&jan>quando;
+        const fase=antes?0:r.e+1;
+        etapas[fase]++;g.fase[fase]++;abertos++;
+        if(r.falha){falhas++;g.falhas++;}
+        if(/^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(r.placa))placas.add(r.placa);else semPlaca++;
+        if(antes){aguardando++;continue;}
+        const desde=[inicio,call,ent,pes1,nf][r.e];
+        if(desde!=null&&desde<=quando)faseAtual[fase].push((quando-desde)/60000);
+        if(inicio==null||inicio>quando){abertosSemHorario++;continue;}
+        const dur=(quando-inicio)/60000;esperas.push(dur);g.abertos.push(dur);
+      }else if(!r.final&&recente&&r.e===-2){desconhecidos++;}
     }
-    return {saidas,semHorario,abertos,abertosSemHorario,aguardando,etapasAtual,nSaidas:concluidas.length,nEspera:esperas.length,mediaSaida:media(concluidas),mediaEspera:media(esperas),maiorEspera:esperas.length?Math.max(...esperas):null,meta:concluidas.length?100*concluidas.filter(n=>n<=600).length/concluidas.length:null,horas:porHora.map(a=>({n:a.length,media:media(a)})),etapas:porEtapa.map(a=>({n:a.length,media:media(a)})),produtos:temProduto?prod.map(p=>({abertos:p.abertos.length,maior:p.abertos.length?Math.max(...p.abertos):null,saidas:p.saidas.length,media:media(p.saidas)})):null};
-  }
-  function calcularLocal(agenda,statusReal,movimentos){
-    const base=calcular(agenda,statusReal);
-    try{return {...base,tempos:detalhes(agenda,statusReal,movimentos,base)};}
-    catch{return {...base,tempos:null};}
+    const misto=concluidas.concat(esperas),meta=a=>a.length?100*a.filter(n=>n<=600).length/a.length:null;
+    const resumo={quando,etapas,caminhoes:placas.size,semPlaca,pendentes:fora+desconhecidos+ausentes+erros,falhas,antigos,agendadosHoje,produtos:temProduto?prod.map(p=>p.fase):null};
+    resumo.tempos={saidas,semHorario,abertos,abertosSemHorario,aguardando,nSaidas:concluidas.length,nEspera:esperas.length,mediaSaida:media(concluidas),mediaEspera:media(esperas),mediaAjustada:media(misto),maiorEspera:maior(esperas),meta:meta(concluidas),metaAjustada:meta(misto),horas:porHora.map(estat),etapas:porEtapa.map(estat),faseAtual:faseAtual.map(estat),produtos:temProduto?prod.map(p=>({abertos:p.abertos.length,maior:maior(p.abertos),mediaEspera:media(p.abertos),saidas:p.saidas.length,media:media(p.saidas),meta:meta(p.saidas),falhas:p.falhas,etapas:p.etapas.map(estat)})):null};
+    return resumo;
   }
 
   globalThis.FilaPFO={calcular,calcularLocal,valido,etapa,produtos:Object.freeze(produtos)};

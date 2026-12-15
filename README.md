@@ -103,3 +103,6 @@ A visualização usa a regra de início da contagem do Gestão Trizy V17 (chegad
 
 ### Trizy: fonte local padrão (build 5)
 O reprodutor abre a leitura OneDrive diretamente para todo conteúdo Trizy existente, mesmo sem pareamento. A conexão entre computadores continua disponível apenas ao escolher explicitamente esse modo na página de configuração e conectar o receptor. Para OneDrive, autorize os CSVs uma vez no perfil de exibição. A permissão é controlada pelo navegador; se for revogada, restaure localmente. Os dados não são publicados no GitHub nem enviados ao banco.
+
+### Trizy: comparação de setores e alinhamento V17
+A fila atual usa agendamentos abertos recentes, inclusive falhas, separados em seis fases (aguardando janela, pátio, chamado, unidade, balança, nota liberada). Abertos com janela de três dias ou mais são destacados separadamente. O ranking usa médias de saídas válidas do dia, com tamanho de amostra e meta de 10h; a matriz mostra médias dos cinco intervalos confirmados por produto. Atribuição por produto/setor não implica causalidade. Os CSVs são instantâneos do robô e podem diferir da consulta ao vivo do V17; a janela de coleta e cobertura continuam identificadas.
