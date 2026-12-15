@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),tv=new URLSearchParams(location.search).
 if(window!==window.top){try{if(!tv||parent.location.origin!==location.origin)return;}catch{return;}}
 const format=new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"});
 let handles=null,resumo=null,versao="",lendo=false,epoch=0,problema="",salvo=false;
-const setFlag=on=>{if(on)localStorage.setItem(L.KEY,"1");else localStorage.removeItem(L.KEY);};
+const setFlag=on=>{if(on)localStorage.setItem(L.KEY,"1:"+Date.now());else localStorage.removeItem(L.KEY);};
 function status(msg,erro=false){
  problema=erro?msg:"";
  if(!tv){$("localEstado").textContent=msg;$("estado").classList.toggle("ok",!erro&&!!resumo);$("erro").hidden=!erro;$("erro").textContent=erro?msg:"";$("localAutorizar").hidden=!handles||!erro;$("localRemover").hidden=!handles;$("localEscolher").disabled=lendo;}

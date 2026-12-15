@@ -4,7 +4,7 @@
   const query=new URLSearchParams(location.search);
   const demo=query.has("demo"), tv=query.has("tv") && !demo;
   // O perfil que autorizou os CSVs locais usa a página sem conexão de rede.
-  const local=()=>{try{return localStorage.getItem("pfo.trizy.onedrive.1")==="1";}catch{return false;}};
+  const local=()=>{try{return /^1(?::\d+)?$/.test(localStorage.getItem("pfo.trizy.onedrive.1")||"");}catch{return false;}};
   if(!demo&&!query.has("rede")&&local()&&(tv||window===window.top)){
     location.replace("trizy-onedrive.html"+(tv?"?tv=1":""));return;
   }
