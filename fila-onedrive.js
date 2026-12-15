@@ -124,5 +124,90 @@
     const comPlaca=r.etapas.reduce((a,b)=>a+b,0)-r.semPlaca;
     return comPlaca>=r.caminhoes && (!comPlaca || r.caminhoes>0);
   }
-  globalThis.FilaPFO={calcular,valido,etapa,produtos:Object.freeze(produtos)};
+
+  // Horários explícitos, sem usar finalização ou pesagem como substituto de saída da portaria.
+  const nomesHora=[
+    ["DATACHEGADA","DATAHORACHEGADA","CHEGADATRIZY","CHEGADA","HORACHEGADA"],
+    ["INICIOJANELA","HORAINICIOJANELA","DATAHORAINICIOJANELA","DATAINICIOJANELA","JANELAINICIO","HORAINICIAL","HORAINICIO"],
+    ["DATACHAMADA","DATAHORACHAMADA","CHAMADA","HORACHAMADA"],
+    ["DATAENTRADATERMINAL","DATAHORAENTRADATERMINAL","ENTRADATERMINAL","DATAENTRADA","ENTRADATRIZY"],
+    ["DATAPESAGEMENTRADA","DATAHORAPESAGEMENTRADA","PESAGEMENTRADA","DATAPESADAENTRADA"],
+    ["DATAPESAGEMSAIDA","DATAHORAPESAGEMSAIDA","PESAGEMSAIDA","DATAPESADASAIDA"],
+    ["DATASAIDATERMINAL","DATAHORASAIDATERMINAL","SAIDATERMINAL","SAIDATRIZY","DATASAIDATRIZY"]
+  ];
+  const nomeProd=["PRODUTO","PRODUTONOME","NOMEPRODUTO","PRODUTODESCRICAO","DESCRICAOPRODUTO","MATERIAL","MATERIALNOME"];
+  const nomeId=["AGENDAMENTOID","IDAGENDAMENTO"];
+  function horario(s,dia=0,permiteHora=false){
+    if(!s)return null;s=String(s).trim();
+    try{
+      if(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}(?::\d{2})?$/.test(s))return data(s.length===16?s+":00":s,true);
+      const m=/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?$/.exec(s);
+      if(m){const local=data(m[3]+"/"+m[2]+"/"+m[1]+" "+m[4]+":"+m[5]+":"+(m[6]||"00"),true);if(!m[7])return local;const t=Date.parse(s.replace(" ","T"));return Number.isFinite(t)?t:null;}
+      const h=/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(s);
+      if(permiteHora&&dia&&h&&+h[1]<24&&+h[2]<60&&+(h[3]||0)<60)return dia+(+h[1]*3600+ +h[2]*60+ +(h[3]||0))*1000;
+    }catch{}
+    return null;
+  }
+  const media=a=>a.length?a.reduce((s,n)=>s+n,0)/a.length:null;
+  const chaveDia=t=>Math.floor((t-FUSO)/DIA)*DIA+FUSO;
+  const cancelado=s=>/CANCEL|REPROV|RECUS/.test(normal(s));
+  function detalhes(agenda,statusReal,movimentos,base){
+    const linhas=new Map(), extras=new Map(), recusados=new Set();
+    const campos=[nomeId,...nomesHora];
+    function auxiliar(txt,ehStatus=false){
+      if(!txt)return;
+      // Arquivos complementares só podem preencher horários explicitamente nomeados e ligados ao ID.
+      ler(txt,[],(id,...v)=>{
+        if(!id)return;const st=ehStatus?v.pop():null;
+        if(cancelado(st))recusados.add(id);
+        const ant=extras.get(id)||Array(7).fill(null);
+        v.forEach((s,i)=>{const t=horario(s);if(t!==null)ant[i]=ant[i]===null?t:(i===6?Math.max(ant[i],t):Math.min(ant[i],t));});
+        extras.set(id,ant);
+      },ehStatus?[...campos,["STATUSTRIZY","STATUSTEXTO"]]:campos);
+    }
+    auxiliar(statusReal,true);auxiliar(movimentos,false);
+    ler(agenda,colunas,(dia,id,placa,codigo,status,event,fim,integracao,coleta,produto,...horas)=>{
+      if(!id)return;
+      const t=data(coleta,true),d=data(dia),ant=linhas.get(id);
+      if(ant&&(ant.t>t||(ant.t===t&&ant.d>d)))return;
+      const h=horas.map((s,i)=>horario(s,d,i===1));
+      const ext=extras.get(id);
+      if(ext)ext.forEach((v,i)=>{if(h[i]==null)h[i]=v;});
+      const falha=/^9$|(?:status(?:_id)?|\bid)["']?\s*[:=]\s*["']?9\b/i.test(integracao);
+      linhas.set(id,{t,d,h,falha,cancel:cancelado(status)||cancelado(event)||recusados.has(id),e:etapa(event),final:!!fim||+codigo===6||finalizado(status)||finalizado(event),p:produtoIndex(produto),temProduto:produto!==null});
+    },[nomeProd,...nomesHora]);
+    const hoje=chaveDia(base.quando),concluidas=[],esperas=[],porHora=Array.from({length:24},()=>[]),porEtapa=Array.from({length:5},()=>[]),prod=produtos.map(()=>({abertos:[],saidas:[]}));
+    let saidas=0,semHorario=0,abertos=0,abertosSemHorario=0,aguardando=0,temProduto=false,etapasAtual=[0,0,0,0,0];
+    for(const r of linhas.values()){
+      if(r.cancel||r.falha)continue;
+      temProduto ||= r.temProduto;
+      const [ch,jan,call,ent,pes1,pes2,sai]=r.h;
+      const atual=r.d>=hoje-2*DIA&&r.d<=hoje+DIA&&base.quando-r.t<=40*60000;
+      const inicio=ch==null||jan==null?null:(ch<jan?(call!=null&&call>=ch&&call<jan?call:jan):ch);
+      const saiu=sai!=null&&sai<=base.quando&&chaveDia(sai)===hoje;
+      if(saiu){
+        saidas++;
+        if(inicio==null||sai<inicio||sai<ch){semHorario++;continue;}
+        const dur=(sai-inicio)/60000;
+        concluidas.push(dur);prod[r.p].saidas.push(dur);
+        porHora[new Date(sai-FUSO).getUTCHours()].push(dur);
+        const limites=[inicio,call,ent,pes1,pes2,sai];
+        for(let i=0;i<5;i++){const a=limites[i],b=limites[i+1];if(a!=null&&b!=null&&b>=a&&b-a<=72*3600000)porEtapa[i].push((b-a)/60000);}
+      }else if(atual&&!r.final&&sai==null&&r.e>=0){
+        abertos++;
+        if(ch!=null&&jan!=null&&ch<jan&&jan>base.quando&&r.e===0){aguardando++;continue;}
+        etapasAtual[r.e]++;
+        if(inicio==null||inicio>base.quando){abertosSemHorario++;continue;}
+        const dur=(base.quando-inicio)/60000;esperas.push(dur);prod[r.p].abertos.push(dur);
+      }
+    }
+    return {saidas,semHorario,abertos,abertosSemHorario,aguardando,etapasAtual,nSaidas:concluidas.length,nEspera:esperas.length,mediaSaida:media(concluidas),mediaEspera:media(esperas),maiorEspera:esperas.length?Math.max(...esperas):null,meta:concluidas.length?100*concluidas.filter(n=>n<=600).length/concluidas.length:null,horas:porHora.map(a=>({n:a.length,media:media(a)})),etapas:porEtapa.map(a=>({n:a.length,media:media(a)})),produtos:temProduto?prod.map(p=>({abertos:p.abertos.length,maior:p.abertos.length?Math.max(...p.abertos):null,saidas:p.saidas.length,media:media(p.saidas)})):null};
+  }
+  function calcularLocal(agenda,statusReal,movimentos){
+    const base=calcular(agenda,statusReal);
+    try{return {...base,tempos:detalhes(agenda,statusReal,movimentos,base)};}
+    catch{return {...base,tempos:null};}
+  }
+
+  globalThis.FilaPFO={calcular,calcularLocal,valido,etapa,produtos:Object.freeze(produtos)};
 })();

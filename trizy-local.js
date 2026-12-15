@@ -1,12 +1,12 @@
 /* Leitura local, somente os dois arquivos explicitamente autorizados. */
 (function(root){
 "use strict";
-const A="TRIZY_AGENDAMENTOS.CSV",S="TRIZY_STATUS_REAL.CSV",KEY="pfo.trizy.onedrive.1";
+const A="TRIZY_AGENDAMENTOS.CSV",S="TRIZY_STATUS_REAL.CSV",M="TRIZY_MOVIMENTOS.CSV",KEY="pfo.trizy.onedrive.1";
 function validar(h){
- if(!Array.isArray(h)||h.length<1||h.length>2||h.some(x=>x?.kind!=="file"||typeof x.name!=="string"))throw Error("Selecione apenas os CSVs de agendamentos e, opcionalmente, status real.");
- const a=h.find(x=>x.name.toUpperCase()===A),s=h.find(x=>x.name.toUpperCase()===S);
- if(!a||h.length!==(s?2:1))throw Error("Selecione TRIZY_AGENDAMENTOS.csv e TRIZY_STATUS_REAL.csv, na pasta DADOS.");
- return s?[a,s]:[a];
+ if(!Array.isArray(h)||h.length<1||h.length>3||h.some(x=>x?.kind!=="file"||typeof x.name!=="string"))throw Error("Selecione apenas os CSVs de agendamentos e, opcionalmente, status real.");
+ const a=h.find(x=>x.name.toUpperCase()===A),s=h.find(x=>x.name.toUpperCase()===S),m=h.find(x=>x.name.toUpperCase()===M);
+ if(!a||h.length!==1+Number(!!s)+Number(!!m))throw Error("Selecione agendamentos, status real e, se disponível, movimentos na pasta DADOS.");
+ return [a,s,m].filter(Boolean);
 }
 const marca=fs=>fs.map(f=>[f.name,f.lastModified,f.size].join("/")).join("|");
 async function ler(handles,anterior="",agora=Date.now()){
@@ -18,7 +18,8 @@ async function ler(handles,anterior="",agora=Date.now()){
  if(fs.some(f=>f.size===0||f.size>120*1024*1024))throw Error("CSV vazio ou acima do limite de leitura.");
  if(fs.some(f=>agora-f.lastModified>=0&&agora-f.lastModified<2500))throw Error("OneDrive está sincronizando. Aguardando o arquivo estabilizar.");
  const textos=await Promise.all(fs.map(f=>f.text()));
- const resumo=root.FilaPFO.calcular(...textos);
+ const porNome=Object.fromEntries(h.map((x,i)=>[x.name.toUpperCase(),textos[i]]));
+ const resumo=root.FilaPFO.calcularLocal(porNome[A],porNome[S],porNome[M]);
  if(versao!==marca(await pegar()))throw Error("O arquivo mudou durante a leitura. Tentaremos novamente.");
  return {resumo,versao,igual:false};
 }
