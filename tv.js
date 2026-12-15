@@ -199,8 +199,8 @@ function criar(item) {
     if(previa) aviso(el,item.titulo,"Trizy  ·  Confira a fila no PC das TVs");
     else {
       const f=document.createElement("iframe");
-      f.src="./trizy.html?tv=1&v=3";f.title="Trizy · Fila de caminhões";
-      f.style.background="#061d32";f.style.pointerEvents="none";el.append(f);
+      f.src=TrizyFonte.url(localStorage);f.title="Trizy · Fila de caminhões";
+      f.style.background="#f3f5f7";f.style.pointerEvents="none";el.append(f);
     }
   } else if (item.tipo==="montado") {
     el.style.backgroundColor=item.layout?.bg || "#0b5d3b";

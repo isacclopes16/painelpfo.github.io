@@ -4,7 +4,7 @@ const $=id=>document.getElementById(id),query=new URLSearchParams(location.searc
 if(window!==window.top){try{if(!tv||parent.location.origin!==location.origin)return;}catch{return;}}
 const format=new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",timeZone:"America/Sao_Paulo"});
 let handles=null,resumo=null,versao="",lendo=false,epoch=0,problema="",salvo=false;
-const setFlag=on=>{if(on)localStorage.setItem(L.KEY,"1:"+Date.now());else localStorage.removeItem(L.KEY);};
+const setFlag=on=>{if(on){TrizyFonte.escolher(localStorage,"local");localStorage.setItem(L.KEY,"1:"+Date.now());}else localStorage.removeItem(L.KEY);};
 function status(msg,erro=false){
  problema=erro?msg:"";
  if(!tv){$("localEstado").textContent=msg;$("estado").classList.toggle("ok",!erro&&!!resumo);$("erro").hidden=!erro;$("erro").textContent=erro?msg:"";$("localAutorizar").hidden=!handles||!erro;$("localRemover").hidden=!handles;$("localEscolher").disabled=lendo;}
@@ -51,10 +51,10 @@ async function ler(){
 }
 async function carregar(){
  try{const h=await L.store("get");epoch++;handles=h?L.validar(h):null;resumo=null;versao="";salvo=!!handles;
- if(!handles){status("Selecione os CSVs no PC das TVs.",true);return;}await ler();}
+ if(!handles){status("No PC das TVs, abra trizy-onedrive.html e autorize os CSVs da pasta DADOS uma vez. Não é necessária chave.",true);return;}await ler();}
  catch(e){status("Não foi possível restaurar os arquivos: "+e.message,true);}
 }
-if(tv){document.documentElement.className=document.body.className="somente";if(!demo)addEventListener("storage",e=>{if(e.key===L.KEY||e.key===null)carregar();});}
+if(tv){document.documentElement.className=document.body.className="somente";if(!demo)addEventListener("storage",e=>{if(e.key===TrizyFonte.KEY&&TrizyFonte.fonte(localStorage)==="rede"){location.replace(TrizyFonte.url(localStorage));return;}if(e.key===L.KEY||e.key===null)carregar();});}
 else{
  for(const id of ["cabecalho","ajustes","ferramentas","como"])$(id).hidden=false;
  $("localEscolher").onclick=async()=>{

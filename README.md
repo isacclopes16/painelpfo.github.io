@@ -100,3 +100,6 @@ No PC das TVs, fixe DADOS no OneDrive e abra `trizy-onedrive.html` no perfil de 
 
 ### Trizy · indicadores de tempo
 A visualização usa a regra de início da contagem do Gestão Trizy V17 (chegada ou janela; chamada antecipada confirmada). Tempos concluídos usam somente saída explícita do terminal no dia da coleta, não data de finalização genérica. Espera atual considera coleta e horários válidos. A meta de 10h usa somente saídas com dados suficientes. Agendamentos sem horários não entram na média; a cobertura aparece na tela. Os CSVs já autorizados continuam funcionando; movimentos é opcional e só pode preencher horários associados por ID. O formato real dos arquivos de produção deve ser conferido localmente. Nenhuma placa, credencial ou dados são enviados ao banco pelo visor.
+
+### Trizy: fonte local padrão (build 5)
+O reprodutor abre a leitura OneDrive diretamente para todo conteúdo Trizy existente, mesmo sem pareamento. A conexão entre computadores continua disponível apenas ao escolher explicitamente esse modo na página de configuração e conectar o receptor. Para OneDrive, autorize os CSVs uma vez no perfil de exibição. A permissão é controlada pelo navegador; se for revogada, restaure localmente. Os dados não são publicados no GitHub nem enviados ao banco.

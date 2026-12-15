@@ -5,10 +5,10 @@
   const demo=query.has("demo"), tv=query.has("tv") && !demo;
   // O perfil que autorizou os CSVs locais usa a página sem conexão de rede.
   const local=()=>{try{return /^1(?::\d+)?$/.test(localStorage.getItem("pfo.trizy.onedrive.1")||"");}catch{return false;}};
-  if(!demo&&!query.has("rede")&&local()&&(tv||window===window.top)){
-    location.replace("trizy-onedrive.html"+(tv?"?tv=1":""));return;
+  if(!demo&&!query.has("rede")&&(tv||window===window.top)){
+    location.replace(TrizyFonte.fonte(localStorage)==="rede"&&tv?"trizy.html?tv=1&rede=1&v=8":"trizy-onedrive.html"+(tv?"?tv=1&v=3":"?v=3"));return;
   }
-  if(tv)addEventListener("storage",e=>{if(e.key==="pfo.trizy.onedrive.1"&&local())location.replace("trizy-onedrive.html?tv=1");});
+  if(tv)addEventListener("storage",e=>{if((e.key===TrizyFonte.KEY&&TrizyFonte.fonte(localStorage)==="local")||(e.key==="pfo.trizy.onedrive.1"&&local()&&TrizyFonte.fonte(localStorage)==="local"))location.replace("trizy-onedrive.html?tv=1&v=3");});
   if (window!==window.top) {
     try {
       if (parent.location.origin!==location.origin || !(tv || demo)) return;
@@ -119,6 +119,7 @@
       rede=ligacao;
       if(origem && resumo && !manual) rede.atualizar(resumo,falha);
       if(!tv && !guardar(origem?chaveRobo:chaveTV,chave)) erro("O navegador não salvou a chave. Ela vale apenas nesta aba.");
+      if(!tv&&!origem)TrizyFonte.escolher(localStorage,"rede");
       botoes();
     } catch {
       if(turno!==numero) return;
