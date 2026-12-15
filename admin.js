@@ -15,8 +15,9 @@ const hoje = () => new Intl.DateTimeFormat("en-CA", { timeZone: cfg.fuso }).form
 const somaDias = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const br = iso => iso.split("-").reverse().slice(0, 2).join("/");
 const grade = () => { const m = (tvCfg.grade || "2x1").match(/(\d+)x(\d+)/); return { c: +m[1], r: +m[2], n: +m[1] * +m[2] }; };
-const aspectoParede = () => { const g = grade(); return (g.c * 16 / 9) / g.r; };
-const aspectoAtual = () => onde.parede ? aspectoParede() : 16 / 9;
+const proporcaoAtual=()=>TVFit.proporcao(tvCfg,onde.parede);
+const aspectoParede=()=>{const d=TVFit.proporcao(tvCfg,true);return d.w/d.h;};
+const aspectoAtual=()=>{const d=proporcaoAtual();return d.w/d.h;};
 
 function status(it) {
   const h = hoje();
@@ -76,7 +77,7 @@ function testarLink(novaJanela) {
     if (novaJanela) window.open(url,"_blank","noopener,noreferrer");
     else {
       const f=document.createElement("iframe");f.referrerPolicy="no-referrer";f.src=url;
-      f.title="Teste do relatório";$("previa").replaceChildren(f);
+      f.title="Teste do relatório";$("previa").replaceChildren(f);aplicarEnquadramento();
     }
     $("infoLink").textContent="Confirme se os dados aparecem. Se abrir direto e falhar na prévia, verifique o login e a permissão de incorporação com o TI. Teste também no PC das TVs.";
   } catch(e) { $("infoLink").textContent=e.message; }
@@ -261,7 +262,7 @@ function desenharMuro() {
     for (let n = 1; n <= g.n; n++) {
       const t = telas.find(x => x.bloco_id === b.id && x.posicao === n);
       const slot = document.createElement("div"); slot.className = "slot";
-      const tv = document.createElement("div"); tv.className = "tela-tv";
+      const tv = document.createElement("div"); tv.className = "tela-tv";tv.style.aspectRatio=(b.res_w||1920)/(b.res_h||1080);
       tv.innerHTML = `<b>TV ${n}</b>`;
       const cod = document.createElement("span");
       cod.className = "cod " + (t ? (ligada(t) ? "on" : "off") : "");
@@ -690,7 +691,7 @@ function mostrarQualidade(box,img,file,e){
   if(!box || !img?.naturalWidth)return;
   const w=img.naturalWidth,h=img.naturalHeight;
   const alvo=ImagensTV.alvo(tvCfg,onde.parede,e);
-  const {ampliar,faixas}=ImagensTV.analisar(w,h,alvo,e?(e.fit||"cover"):"contain");
+  const {ampliar,faixas}=ImagensTV.analisar(w,h,alvo,e?(e.fit||"cover"):fitMidia().fit);
   const titulo=document.createElement("b");
   const tamanho=file && (file.size<1048576 ? Math.max(1,Math.round(file.size/1024))+" KB" :
     (file.size/1048576).toLocaleString("pt-BR",{maximumFractionDigits:1})+" MB");
@@ -775,8 +776,16 @@ $("arqVideo").addEventListener("change", () => {
 let tempoUrl=null,arquivoPrevia=null;
 $("url").addEventListener("input", () => { clearTimeout(tempoUrl); tempoUrl = setTimeout(previa, 800); });
 
+function fitMidia(){return TVFit.normalizar({fit:document.querySelector("input[name=fitMidia]:checked")?.value,zoom:$("zoomMidia").value,fx:$("fxMidia").value,fy:$("fyMidia").value});}
+function restaurarFit(l={}){const v=TVFit.normalizar(l);document.querySelector('input[name=fitMidia][value="'+v.fit+'"]').checked=true;$("zoomMidia").value=v.zoom;$("fxMidia").value=v.fx;$("fyMidia").value=v.fy;$("moverMidia").checked=false;aplicarEnquadramento();}
+function aplicarEnquadramento(){const t=tipoAtual(),box=$("previa"),v=fitMidia();$("enquadramento").hidden=!["imagem","video","web"].includes(t);$("zoomValor").textContent=v.zoom+"%";box.classList.toggle("movendo-midia",$("moverMidia").checked);const el=box.querySelector("img,video,iframe");if(!el)return;if(t==="web"&&el.tagName==="IFRAME"){const d=proporcaoAtual();TVFit.web(el,box,{...v,baseW:d.w,baseH:d.h});}else if(t==="imagem"||t==="video")TVFit.media(el,v);}
+$("enquadramento").addEventListener("input",aplicarEnquadramento);
+$("centralizarMidia").onclick=()=>restaurarFit();
+$("previa").addEventListener("pointerdown",ev=>{if(!$("moverMidia").checked)return;const box=$("previa"),r=box.getBoundingClientRect(),v=fitMidia();if(!r.width||!r.height)return;ev.preventDefault();box.setPointerCapture(ev.pointerId);const x=ev.clientX,y=ev.clientY;box.onpointermove=m=>{$("fxMidia").value=Math.max(0,Math.min(100,v.fx-(m.clientX-x)*100/r.width));$("fyMidia").value=Math.max(0,Math.min(100,v.fy-(m.clientY-y)*100/r.height));aplicarEnquadramento();};box.onpointerup=box.onpointercancel=()=>{box.onpointermove=null;};});
+new ResizeObserver(aplicarEnquadramento).observe($("previa"));
 function previa() {
   const box = $("previa"), t = tipoAtual();
+  $("enquadramento").hidden=!["imagem","video","web"].includes(t);
   if(arquivoPrevia){URL.revokeObjectURL(arquivoPrevia);arquivoPrevia=null;}
   $("qualidade").hidden=$("verOriginal").hidden=true;
   box.innerHTML = ""; box.style.background = "#050b10";
@@ -793,11 +802,11 @@ function previa() {
     i.onerror=()=>{
       if(i.parentNode===box)box.innerHTML='<div class="vazio">Não foi possível abrir esta imagem. Selecione o arquivo original.</div>';
     };
-    box.append(i);i.src=src;
+    box.append(i);i.src=src;aplicarEnquadramento();
   } else if (t === "video") {
     let src = videoNovo ? (arquivoPrevia=URL.createObjectURL(videoNovo)) : (editando?.tipo === "video" && editando.imagem_path ? urlImg(editando.imagem_path) : null);
     if (!src) { box.innerHTML = '<div class="vazio">Escolha um vídeo</div>'; return; }
-    const v = document.createElement("video"); v.src = src; v.muted = true; v.autoplay = true; v.loop = true; box.appendChild(v);
+    const v = document.createElement("video"); v.src = src; v.muted = true; v.autoplay = true; v.loop = true; box.appendChild(v);aplicarEnquadramento();
   } else if(t==="trizy"){
     const f=document.createElement("iframe");
     f.src="trizy.html?demo=1&v=3";f.title="Fila da Trizy com dados fictícios";box.appendChild(f);
@@ -868,7 +877,7 @@ $("form").addEventListener("submit", async e => {
       caminho = editando?.tipo === "video" ? editando.imagem_path : null;
       if (videoNovo) { msg($("msgForm"), "Enviando vídeo... (pode demorar)"); caminho = await subirVideo(videoNovo); }
     }
-    let layoutFinal = null;
+    let layoutFinal = ["imagem","video"].includes(tipo)?fitMidia():null;
     if(tipo==="trizy") layoutFinal={pfo:"trizy-v1",aspecto:aspectoAtual(),elementos:[]};
     if (tipo === "montado") {
       for (const x of lay.elementos) {
@@ -878,7 +887,7 @@ $("form").addEventListener("submit", async e => {
       layoutFinal = JSON.parse(JSON.stringify(lay, (k, v) => k.startsWith("_") ? undefined : v));
     }
     if(tipo==="web"){
-      layoutFinal={app:appAtual(),kiosk:$("kiosk").checked};
+      const d=proporcaoAtual();layoutFinal={app:appAtual(),kiosk:$("kiosk").checked,...fitMidia(),baseW:d.w,baseH:d.h};
       url=await PFO.cifrar(chavePara(),url);
     }
     const dados = {
@@ -926,7 +935,7 @@ function limparForm() {
   editando = null; arquivoNovo = null; videoNovo = null;
   lay = novoLayout(); sel = null;
   onde = { telas: [1], parede: false };
-  $("form").reset();
+  $("form").reset();restaurarFit();
   document.querySelector("input[name=tipo][value=imagem]").checked = true;
   $("duracao").value = 12; $("ordem").value = 0; $("recarregar").value = 15;
   $("inicio").value = hoje(); $("fim").value = somaDias(hoje(), 6);
@@ -949,7 +958,7 @@ async function editar(it) {
   const app=it.layout?.app || (/powerbi/i.test(it.url)?"bi":/pivision/i.test(it.url)?"pi":"site");
   const radio=[...document.querySelectorAll("input[name=tipo]")].find(r=>r.value===tipo && (tipo!=="web" || r.dataset.app===app));
   radio.checked=true;
-  $("kiosk").checked=it.layout?.kiosk!==false;
+  $("kiosk").checked=it.layout?.kiosk!==false;restaurarFit(it.layout||{});
   $("titulo").value = it.titulo;
   $("texto").value = it.texto || "";
   if(it.tipo==="web"){
@@ -1216,10 +1225,12 @@ function arrastar(ev, i, modo) {
   ev.preventDefault(); ev.stopPropagation();
   if (sel !== i) { sel = i; marcarSel(); painel(); }
   const ed = $("editor"), r = ed.getBoundingClientRect(), e = lay.elementos[i];
-  const ini = { x: ev.clientX, y: ev.clientY, ex: e.x, ey: e.y, ew: e.w, eh: e.h };
+  const ini = { x: ev.clientX, y: ev.clientY, ex: e.x, ey: e.y, ew: e.w, eh: e.h, fx:e.fx??50,fy:e.fy??50 };
+  const foto=modo==="mover"&&e.t==="img"&&$("pMoverFoto")?.checked;
   const no = ed.querySelector(`.tv-el[data-i="${i}"]`);
   const mover = m => {
     const dx = (m.clientX - ini.x) / r.width * 100, dy = (m.clientY - ini.y) / r.height * 100;
+    if(foto){e.fx=limita(ini.fx-dx*100/Math.max(1,e.w),0,100);e.fy=limita(ini.fy-dy*100/Math.max(1,e.h),0,100);const img=no.querySelector("img");if(img)TVFit.media(img,{...e,fit:e.fit||"cover"});$("pFx").value=e.fx;$("pFy").value=e.fy;return;}
     if (modo === "mover") { e.x = meio(limita(ini.ex + dx, 0, 100 - e.w)); e.y = meio(limita(ini.ey + dy, 0, 100 - e.h)); }
     else { e.w = meio(limita(ini.ew + dx, 1, 100 - e.x)); e.h = meio(limita(ini.eh + dy, 3, 100 - e.y)); }
     Object.assign(no.style, { left: e.x + "%", top: e.y + "%", width: e.w + "%", height: e.h + "%" });
@@ -1274,8 +1285,10 @@ function painel() {
       <div id="qualidadeElemento" class="qualidade" role="status" hidden></div>
       <label>Encaixe</label>
       <div class="seg" id="pFit"><button type="button" data-v="cover">Preencher (corta)</button><button type="button" data-v="contain">Mostrar inteira</button></div>
-      <label>Cantos arredondados</label><input type="range" id="pRaio" min="0" max="10" step="0.5">`;
+      <label>Zoom da foto</label><input type="range" id="pZoom" min="50" max="300"><label>Posição horizontal da foto</label><input type="range" id="pFx" min="0" max="100"><label>Posição vertical da foto</label><input type="range" id="pFy" min="0" max="100"><button type="button" class="btn peq" id="pCentro">Centralizar foto</button><label><input type="checkbox" id="pMoverFoto"> Mover foto (não a caixa)</label><label>Cantos arredondados</label><input type="range" id="pRaio" min="0" max="10" step="0.5">`;
     $("pTrocar").onclick = () => escolherImagem(sel);
+    for(const [id,k,padrao] of [["pZoom","zoom",100],["pFx","fx",50],["pFy","fy",50]]){$(id).value=e[k]??padrao;$(id).oninput=()=>{e[k]=+$(id).value;atualizarNo(sel);};}
+    $("pCentro").onclick=()=>{Object.assign(e,{zoom:100,fx:50,fy:50});atualizarNo(sel);painel();};
     qualidadeElemento();
     $("pRaio").value = e.raio || 0;
     $("pRaio").oninput = () => { e.raio = +$("pRaio").value; atualizarNo(sel); };

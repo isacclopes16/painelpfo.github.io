@@ -356,3 +356,5 @@ button:focus-visible,a:focus-visible,.tipos label:focus-within,.archivo:focus-vi
   .acesso-bloco{gap:10px}
   #orientacao{font-size:11px}
 }
+
+#enquadramento{border:1px solid #dbe5ed;padding:12px;border-radius:10px;margin-top:12px}#enquadramento[hidden]{display:none}#enquadramento legend{font-size:14px;font-weight:700}#enquadramento label{margin-top:5px}#enquadramento input[type=range]{width:100%}#enquadramento .linha-inline label{display:flex;gap:6px;align-items:center}.previa.movendo-midia{cursor:grab;touch-action:none}.previa.movendo-midia>*{pointer-events:none}.previa.movendo-midia:active{cursor:grabbing}

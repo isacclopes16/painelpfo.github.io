@@ -31,6 +31,7 @@ window.TVRender = {
       const img = document.createElement("img");
       img.src = src; img.draggable = false; img.alt = "";
       Object.assign(img.style, { width: "100%", height: "100%", objectFit: e.fit || "cover", display: "block", pointerEvents: "none" });
+      if(globalThis.TVFit) TVFit.media(img,{fit:e.fit||"cover",fx:e.fx,fy:e.fy,zoom:e.zoom});
       d.appendChild(img);
     } else {
       Object.assign(d.style, {

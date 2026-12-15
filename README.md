@@ -94,3 +94,7 @@ A configuração de modo usa uma composição sem telas de destino na tabela de 
 - Rode `node --test tests/*.test.js` para conferir as regras locais.
 
 Para liberar um administrador, use uma conta confirmada do Supabase Auth e a lista de administradores mantida no banco. Nunca coloque senhas, links privados ou chaves de serviço neste repositório.
+
+## V6 — homologação
+
+A prévia passa a usar a resolução real de cada bloco. CIPA em três telas de 1080 × 1920 tem panorama de 3240 × 1920. O ajuste de mídia (encaixe, zoom, posição) é persistido no layout. Para PI Vision/Power BI, teste o iframe e ajuste a escala; desmarque a opção de arrastar para interagir. O painel não pode acionar automaticamente controles internos de outros domínios ou substituir a autenticação corporativa.

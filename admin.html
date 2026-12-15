@@ -6,14 +6,15 @@
 <meta name="referrer" content="no-referrer">
 <title>Painel de TVs • ADM Porto Franco</title>
 <link rel="icon" href="simbolo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=5">
+<link rel="stylesheet" href="admin.css?v=6">
 <script defer src="vendor/supabase-2.120.1.js"></script>
 <script defer src="config.js"></script>
-<script defer src="render.js"></script>
+<script defer src="enquadramento.js?v=6"></script>
+<script defer src="render.js?v=6"></script>
 <script defer src="painel.js?v=3"></script>
 <script defer src="acesso.js?v=4"></script>
 <script defer src="imagens.js?v=5"></script>
-<script defer src="admin.js?v=5"></script>
+<script defer src="admin.js?v=6"></script>
 <script defer src="acesso-admin.js?v=5"></script>
 </head>
 <body>
@@ -262,6 +263,7 @@
             <button class="btn peq" type="button" id="verOriginal" aria-haspopup="dialog" hidden>Ver em 100%</button>
           </div>
           <div class="previa" id="previa"></div>
+          <fieldset id="enquadramento" hidden><legend>Enquadramento na TV</legend><div class="linha-inline"><label><input type="radio" name="fitMidia" value="contain" checked> Mostrar inteiro</label><label><input type="radio" name="fitMidia" value="cover"> Preencher</label></div><label>Zoom <input id="zoomMidia" type="range" min="50" max="300" value="100"><output id="zoomValor">100%</output></label><label>Horizontal <input id="fxMidia" type="range" min="0" max="100" value="50"></label><label>Vertical <input id="fyMidia" type="range" min="0" max="100" value="50"></label><div class="linha-inline"><button type="button" class="btn peq" id="centralizarMidia">Centralizar / restaurar</button><label><input id="moverMidia" type="checkbox"> Arrastar para enquadrar</label></div><p class="ajuda">Desmarque Arrastar para clicar nos controles do relatório. O ajuste é salvo na programação.</p></fieldset>
           <p class="ajuda" id="dicaPrevia"></p>
           <p class="alertaPub">Os títulos e arquivos são públicos. <span id="avisoOriginal">Confira os dados da imagem, inclusive a localização, antes de publicar. </span>Nunca cole senhas ou tokens.</p>
         </div></div>

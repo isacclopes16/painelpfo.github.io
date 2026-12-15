@@ -97,7 +97,7 @@ function online(ok) {
 }
 async function buscar(ref) {
   const campos="id,titulo,tipo,imagem_path,texto,cor,duracao_seg,ordem,criado_em,atualizado_em,layout,url,telas,parede,recarregar_min,data_inicio,data_fim";
-  const col="id,codigo,nome,grade,parede_min,relogio,parede_agora_ate,tv_informativos("+campos+")";
+  const col="id,codigo,nome,grade,res_w,res_h,parede_min,relogio,parede_agora_ate,tv_informativos("+campos+")";
   const [b]=await requisicao("tv_blocos?select="+col+(ref?"&codigo=eq."+encodeURIComponent(ref):"")+
     "&order=id&limit=1&tv_informativos.order=ordem.asc,criado_em.desc,id.asc");
   return b;
@@ -172,6 +172,7 @@ function renovar(el) {
   if (Date.now()-el._em<el._web.recarregar_min*60000) return;
   const velho=el.querySelector("iframe"), novo=web(el._web);
   novo.style.visibility="hidden"; el._esperando=true;
+  if(el._web.layout?.baseW)TVFit.web(novo,el,el._web.layout);
   let pronto;
   const fim=setTimeout(()=>{
     clearTimeout(pronto); novo.onload=null; novo.remove(); el._esperando=false; el._em=Date.now();
@@ -222,7 +223,7 @@ function criar(item) {
         el._tentativa=false; el.replaceChildren(m); m.src=urlImg(item.imagem_path);
       },30000);
     };
-    m.src=urlImg(item.imagem_path); el.append(m);
+    m.src=urlImg(item.imagem_path); el.append(m);if(item.layout)TVFit.media(m,item.layout);
   } else {
     el.classList.add("comunicado");
     el.style.backgroundColor=item.cor || "#0b5d3b";
@@ -231,6 +232,7 @@ function criar(item) {
   return el;
 }
 function ajustar(no) {
+  if(no._web?.layout?.baseW){no.querySelectorAll("iframe").forEach(f=>TVFit.web(f,no,no._web.layout));}
   const caixa=no.querySelector(".tv-caixa");
   if (caixa) {
     const a=Number(caixa.dataset.aspecto)||16/9, w=no.clientWidth,h=no.clientHeight;
