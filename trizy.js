@@ -3,6 +3,12 @@
   const $=id=>document.getElementById(id);
   const query=new URLSearchParams(location.search);
   const demo=query.has("demo"), tv=query.has("tv") && !demo;
+  // O perfil que autorizou os CSVs locais usa a página sem conexão de rede.
+  const local=()=>{try{return localStorage.getItem("pfo.trizy.onedrive.1")==="1";}catch{return false;}};
+  if(!demo&&!query.has("rede")&&local()&&(tv||window===window.top)){
+    location.replace("trizy-onedrive.html"+(tv?"?tv=1":""));return;
+  }
+  if(tv)addEventListener("storage",e=>{if(e.key==="pfo.trizy.onedrive.1"&&local())location.replace("trizy-onedrive.html?tv=1");});
   if (window!==window.top) {
     try {
       if (parent.location.origin!==location.origin || !(tv || demo)) return;
