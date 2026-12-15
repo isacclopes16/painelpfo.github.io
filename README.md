@@ -1,10 +1,77 @@
-# Painel PFO — TVs
+# Painel de TVs de Porto Franco
 
-- `index.html` → tela das TVs (1 janela cobrindo todas as TVs; ou `?tela=N` para 1 janela por TV)
-- `admin.html` → controle: configuração das TVs + cadastro (imagem, vídeo, texto, montar tela, Power BI/link)
-- `render.js`  → desenho das telas montadas
-- `config.js`  → Supabase (projeto BD_treinamentos: tabelas `tv_informativos`, `tv_config`, bucket `tv-informativos`)
+Site estático em GitHub Pages. O painel administrativo e os reprodutores usam o projeto Supabase já configurado. Não há etapa de build, dependência de Vercel nem carregamento de scripts de CDN em tempo de execução.
 
-Liberar outro usuário para o cadastro (SQL Editor do Supabase):
+## Instalação em duas TVs
 
-    insert into tv_admins (email) values ('email@exemplo.com');
+1. No PC das TVs escolha **Win + P → Estender**. Alinhe os monitores nas configurações de vídeo, com a TV 1 à esquerda. Use a mesma resolução, escala e zoom em ambas.
+2. No perfil do administrador abra [o painel](https://painelpfo.github.io/admin.html). Selecione o bloco e a disposição **2 lado a lado** em **Configurar TVs**.
+3. Se houver códigos vinculados, copie o link de cada posição. No PC das TVs, abra duas janelas independentes com **Ctrl + N**, mova uma para cada tela e pressione **F11** nas duas. O painel de controle pode ficar em outro perfil ou em outro PC.
+4. Para uma TV nova, abra [Conectar TV](https://painelpfo.github.io/), gere o código e selecione-o na posição correta em **Configurar TVs**. Salve um favorito por janela.
+5. Clique em **Testar alinhamento**. O círculo deve se completar na emenda. Se os lados estiverem trocados, use **Inverter TVs**. O teste termina sozinho após cerca de 30 segundos.
+
+A prévia do bloco não registra uma TV. O estado online indica comunicação recente, sem garantir que um site externo concluiu o carregamento.
+
+## Primeira atualização das janelas já abertas
+
+Após a publicação no GitHub Pages, use **Ctrl + F5** uma vez no painel e em cada TV. Os parâmetros `?t=`, `?b=`, `?bloco=` e `?tela=` continuam válidos. A versão anterior tenta recarregar a página inteira a cada 12 horas se a rede responder. A consulta periódica da programação antiga não instala uma nova versão do reprodutor.
+
+Da versão 3 em diante, cada TV em reprodução consulta a versão do site a cada minuto. Quando encontra uma versão superior e consegue baixar os arquivos referenciados, recarrega a janela preservando os parâmetros da TV. A propagação do GitHub Pages, o cache e a conectividade podem aumentar o tempo. Em cada nova versão, incremente `pfo-build` no HTML de entrada e altere os parâmetros de versão de todos os arquivos afetados. Para reverter, publique o código anterior com um número de versão maior.
+
+## Programação
+
+| Modo | Comportamento |
+| --- | --- |
+| Automático | Alterna as filas e os panoramas. Sem conteúdo individual, o panorama é contínuo. Com as duas filas e intervalo zero, o ciclo reserva o tempo da fila mais longa antes dos panoramas. |
+| Separadas | Cada TV usa a própria fila. |
+| Espelhar TV 1 | Todas reproduzem a fila da primeira TV. |
+| Panorâmica | Um único quadro cobre o bloco inteiro. Para duas telas Full HD, use 3840 × 1080 px. |
+
+Em **Novo conteúdo**, selecione o tipo e o destino. **Nas duas TVs** adiciona o item inteiro às duas filas. **Panorâmica** divide o quadro. Use o editor para manter textos longe da emenda. O fim do agendamento inclui o dia selecionado no horário de Brasília.
+
+Novos itens ativos e a ação **Exibir agora** têm preferência no destino selecionado pela duração do item. A recarga da página de um relatório é independente da troca de conteúdo e da atualização da fonte dos indicadores.
+
+## Relatórios e segurança
+
+- Para Power BI, use **Arquivo → Inserir relatório → Site ou portal**. O painel reconhece o endereço seguro de incorporação e endereços diretos compatíveis de relatórios. Não use a opção pública da Microsoft para dados internos.
+- Para PI Vision, use o endereço HTTPS da tela, com o fim do intervalo em `*` quando quiser acompanhar o instante atual. O modo quiosque pode ser desligado.
+- Use **Testar na prévia** e **Abrir no navegador**. Se apenas o acesso direto funcionar, consulte a TI sobre incorporação, autenticação e rede. O login corporativo no perfil das TVs continua obrigatório quando o serviço o exige.
+- O aplicativo cifra os novos endereços com AES-GCM no navegador. A chave do bloco fica no perfil administrativo. Depois de salvar o primeiro relatório, copie o **Link privado** de cada TV e abra uma vez no perfil de exibição. O fragmento com a chave é retirado da barra e a chave fica no armazenamento local do perfil. Guarde uma cópia do link em local restrito. Outro administrador precisa importar um link privado do mesmo bloco na seção de acesso dos relatórios. Se todas as cópias forem perdidas, será necessário recadastrar os endereços.
+- Revise os links cadastrados pela versão antiga. Edite e salve novamente para cifrar o endereço. O código curto serve para identificar a tela. Ele sozinho não dá acesso a relatórios cifrados.
+- O site, os títulos, as imagens, os vídeos e os textos em exibição são públicos. Não envie material interno, credenciais ou tokens. Cadastros antigos podem guardar o e-mail de autoria. A nova interface não inclui o e-mail em novos cadastros. O projeto continua sujeito às políticas existentes de acesso do Supabase.
+
+## Trizy em dois computadores sem pasta compartilhada
+
+O robô existente continua responsável por consultar a Trizy. Este recurso lê os CSVs no computador que os produz. Não instale código na página da Trizy nem informe usuário ou senha da Trizy ao painel de TVs.
+
+1. Abra [a conexão da fila](./trizy.html) no Chrome ou Edge em ambos os computadores. No computador que gera os CSVs, escolha **PC do robô → Iniciar conexão**.
+2. No navegador de exibição, escolha **PC das TVs**, informe a chave privada do robô e clique em **Conectar este perfil**. Aguarde **Conexão direta ativa**. Teste a rede antes de selecionar dados. Se houver dois perfis diferentes de exibição, repita em ambos.
+3. Na aba do robô, clique em **Selecionar CSVs**. Em `DADOS`, use Ctrl para selecionar `TRIZY_AGENDAMENTOS.csv` e `TRIZY_STATUS_REAL.csv`. O segundo é opcional e permite desconsiderar encerramentos registrados no arquivo de status. Não selecione `TRIZY_AGENDA.csv`, que contém janelas de agendamento.
+4. No perfil administrativo, use **Novo conteúdo → Trizy**, escolha o destino e a duração. A programação guarda somente o tipo de tela e as configurações de exibição. Os exemplos na edição são fictícios. Verifique os valores nas TVs e compare com a tela Fila por Setor no horário da coleta.
+5. A aba do robô precisa ficar aberta, com o PC ligado. Após fechar ou recarregar essa aba, inicie a conexão e selecione novamente os arquivos. A chave é lembrada por perfil e endereço de origem. Ao migrar de um arquivo de teste local para o GitHub Pages, repita o pareamento. Use **Trocar chave** na origem para retirar o acesso das TVs anteriores.
+
+O total de caminhões conta placas brasileiras distintas reconhecidas. Os cartões contam agendamentos por etapa, uma vez por identificador. Um veículo pode ter mais de um agendamento. A leitura usa as janelas dos três dias anteriores à coleta até o dia seguinte. Agendamentos sem chegada, cancelamentos, recusas, saídas confirmadas, encerramentos e falhas de integração não compõem a fila. Eventos desconhecidos e casos ativos com registros mais de 40 minutos anteriores à última coleta ficam sem confirmação. O robô atual volta a consultar dois dias passados. O terceiro pode conter dados antigos. Confira divergências antes do uso operacional.
+
+A página verifica os arquivos a cada 10 segundos enquanto está ativa. O robô está configurado para intervalos de 20 minutos. O horário mostrado é o último horário de coleta do arquivo de agendamentos, em Brasília. O aviso de atraso aparece depois de 35 minutos. Em caso de falha, confira o horário e o aviso antes de usar a última leitura.
+
+### Rede e privacidade da fila
+
+- A chave privada de 128 bits fica no perfil do navegador. Não a coloque em um título, URL ou repositório. As ofertas e respostas de conexão são cifradas no navegador e negociadas pelo Supabase Realtime do projeto. Os totais usam um canal de dados WebRTC direto entre os computadores, sem retransmissão pela nuvem e sem gravação dos indicadores no banco.
+- Os CSVs são lidos na memória do PC do robô. Não se transmitem nomes, placas, clientes, identificadores de agendamentos ou credenciais. O receptor aceita somente os campos de contagem, o instante da coleta e o aviso de leitura.
+- Se a conexão falhar, confira a chave, a hora nos dois PCs e as permissões de leitura. Peça à TI que verifique se a rede permite o Realtime por WebSocket e a comunicação direta WebRTC entre os PCs. Redes separadas, bloqueio de descoberta local ou políticas de suspensão de abas podem impedir a atualização. Não há troca automática para envio dos indicadores por um serviço externo.
+
+## Manutenção
+
+A atualização usa Supabase Realtime e BroadcastChannel. O sinal de atualização contém apenas um pedido para verificar a programação. A TV consulta a API como visitante e mantém a última fila carregada em memória durante falhas. Sem WebSocket, há uma nova consulta cerca de 1,2 s depois de cada resposta bem-sucedida. Tamanho da mídia, autenticação e rede afetam o tempo de exibição. Janelas independentes não oferecem sincronismo de quadro garantido.
+
+A configuração de modo usa uma composição sem telas de destino na tabela de informativos. Não são necessárias tabelas novas. As mudanças de posição usam as permissões atuais e tentam restaurar o estado se houver falha parcial. Confira o mapa depois de uma interrupção.
+
+- `index.html`, `tv.js` e `tv.css` implementam o reprodutor.
+- `admin.html`, `admin.js` e `admin.css` implementam o controle.
+- `painel.js` reúne as regras de programação, a geometria, os avisos e a proteção de endereços.
+- `render.js` monta os elementos visuais do editor. `config.js` contém somente a configuração pública.
+- `vendor/supabase-2.120.1.js` é a distribuição UMD do pacote `@supabase/supabase-js@2.120.1`. A licença acompanha o arquivo.
+- `trizy.html`, `trizy.css` e `trizy.js` compõem a tela da fila. A leitura dos arquivos fica em `fila.js` e a conexão direta em `ligacao.js`.
+- Rode `node --test tests/*.test.js` para conferir as regras locais.
+
+Para liberar um administrador, use uma conta confirmada do Supabase Auth e a lista de administradores mantida no banco. Nunca coloque senhas, links privados ou chaves de serviço neste repositório.

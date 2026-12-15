@@ -1,0 +1,416 @@
+"use strict";
+const cfg = window.TV_CONFIG;
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const codigo = (params.get("t") || "").toUpperCase();
+const blocoURL = (params.get("b") || params.get("bloco") || "").toLowerCase();
+const posURL = Number(params.get("tela") || 0);
+const previa = params.has("previa");
+if (previa) document.body.classList.add("previa");
+const chaveInicial = new URLSearchParams(location.hash.slice(1)).get("chave");
+if (chaveInicial) history.replaceState(null,"",location.pathname + location.search);
+const urlImg = p => cfg.url + "/storage/v1/object/public/" + cfg.bucket + "/" + p.split("/").map(encodeURIComponent).join("/");
+const formatoHora = new Intl.DateTimeFormat("pt-BR",{hour:"2-digit",minute:"2-digit",timeZone:cfg.fuso});
+const formatoData = new Intl.DateTimeFormat("pt-BR",{weekday:"long",day:"numeric",month:"long",timeZone:cfg.fuso});
+const formatoDia = new Intl.DateTimeFormat("en-CA",{timeZone:cfg.fuso});
+let versao="", bloco=null, pos=0, lista=[], zonas=[], pano=null, timer, consultando=false, repetir=false;
+let direto=false, testePrevia=0, ultimoSinal=0;
+let recebida=false, falhas=0, ultimaData="", ultimaLista=[], ultimaHora=0, identificando=false;
+let chavePendente=chaveInicial;
+const texto = (tag,classe,valor) => {
+  const n=document.createElement(tag); n.className=classe; n.textContent=valor; return n;
+};
+function entrada(titulo, cod, dica, rotulo="Informativos") {
+  $("titulo").textContent=titulo;
+  $("rotulo").textContent=rotulo.toUpperCase();
+  $("codigo").textContent=cod;
+  $("dica").textContent=dica;
+  $("entrada").hidden=false;
+  document.body.classList.remove("reproduzindo");
+}
+function iniciar() {
+  entrada("Conectar esta TV","","Digite o código indicado no painel administrativo para esta posição.");
+  $("usar").hidden=false;
+  $("controle").hidden=false;
+}
+function navegar(c) { location.replace("./?t="+encodeURIComponent(c.toUpperCase())); }
+$("usar").onsubmit=e=>{ e.preventDefault(); navegar($("digitar").value.trim()); };
+$("nova").onclick=async()=>{
+  $("nova").disabled=true;
+  try { navegar(await rpc("tv_nova_tela",{})); }
+  catch { $("dica").textContent="Não foi possível gerar o código. Confira a conexão com o Supabase e tente novamente."; }
+  finally { $("nova").disabled=false; }
+};
+// Só a chave pública do projeto. Nenhum token da sessão do painel é usado pelas TVs.
+async function requisicao(rota, dados) {
+  const ac=new AbortController();
+  const timeout=setTimeout(()=>ac.abort(),12000);
+  try {
+    const r=await fetch(cfg.url+"/rest/v1/"+rota,{
+      method:dados?"POST":"GET",cache:"no-store",credentials:"omit",signal:ac.signal,
+      headers:{apikey:cfg.key,...(dados?{"Content-Type":"application/json"}:{})},
+      body:dados?JSON.stringify(dados):undefined
+    });
+    if (!r.ok) throw new Error("HTTP "+r.status);
+    return await r.json();
+  } finally { clearTimeout(timeout); }
+}
+const rpc=(nome,args)=>requisicao("rpc/"+nome,args);
+function acessarChave(id) {
+  if (previa) return null;
+  const nome="pfo.relatorio."+id;
+  let s=null;
+  try { s=localStorage.getItem(nome); } catch {}
+  if (chavePendente && /^[\w-]{43}$/.test(chavePendente)) {
+    s=chavePendente;
+    try { localStorage.setItem(nome,s); chavePendente=null; } catch {}
+  }
+  return s;
+}
+async function conteudo(b,dados) {
+  const segredo=acessarChave(b.id);
+  return Promise.all(dados.map(async i=>{
+    if (i.tipo==="web" && !previa) {
+      try { i.endereco=PFO.endereco(await PFO.decifrar(segredo,i.url)); } catch { i.endereco=null; }
+    }
+    i.cache=JSON.stringify([i.id,i.titulo,i.tipo,i.imagem_path,i.texto,i.cor,i.layout,i.url,!!i.endereco,i.recarregar_min]);
+    return i;
+  }));
+}
+function limpar() {
+  $("telas").replaceChildren(); $("painel").replaceChildren();
+  $("teste").hidden=$("painel").hidden=true;
+  bloco=pano=null; pos=0; versao=""; lista=[]; zonas=[]; ultimaLista=[];
+}
+function online(ok) {
+  if (ok) { falhas=0; $("alerta").hidden=true; return; }
+  falhas++;
+  if (!bloco) {
+    entrada("Sem conexão",codigo,"Confira o acesso à rede e ao Supabase. Tentando reconectar automaticamente.");
+    $("voltar").hidden=false;
+  } else {
+    $("alerta").textContent="Sem conexão • Última programação recebida às "+formatoHora.format(ultimaHora);
+    $("alerta").hidden=false;
+  }
+}
+async function buscar(ref) {
+  const campos="id,titulo,tipo,imagem_path,texto,cor,duracao_seg,ordem,criado_em,atualizado_em,layout,url,telas,parede,recarregar_min,data_inicio,data_fim";
+  const col="id,codigo,nome,grade,parede_min,relogio,parede_agora_ate,tv_informativos("+campos+")";
+  const [b]=await requisicao("tv_blocos?select="+col+(ref?"&codigo=eq."+encodeURIComponent(ref):"")+
+    "&order=id&limit=1&tv_informativos.order=ordem.asc,criado_em.desc,id.asc");
+  return b;
+}
+async function sincronizar() {
+  if (consultando) { repetir=true; return; }
+  consultando=true;
+  clearTimeout(timer);
+  try {
+    const refAnterior=bloco?.codigo || blocoURL;
+    // Ao receber o aviso, buscar a programação e a identificação em paralelo.
+    const adiantada=ultimoSinal && refAnterior ? buscar(refAnterior).catch(()=>null) : null;
+    ultimoSinal=0;
+    let ref=blocoURL, numero=posURL, nova;
+    if (codigo) {
+      const t=await rpc("tv_tela",{p_codigo:codigo});
+      if (!t?.existe || !t.bloco || !t.posicao) {
+        limpar(); online(true);
+        entrada(t?.existe?"Aguardando posição":"Código não cadastrado",codigo,
+          t?.existe?"No painel, abra Configurar TVs e escolha este código na posição correta.":"Confira o código no painel ou conecte esta TV novamente.");
+        $("voltar").hidden=false; return;
+      }
+      identificando=!!t.identificar; ref=t.bloco;numero=t.posicao;nova=t.versao;
+      if (bloco && (bloco.codigo!==ref || numero!==pos)) limpar();
+    } else {
+      nova=await requisicao("rpc/tv_versao"+(ref?"?p_bloco="+encodeURIComponent(ref):""));
+    }
+    const assinatura=[ref,numero,nova,formatoDia.format(Date.now())].join("/");
+    if (!bloco || assinatura!==versao || adiantada || Date.now()-ultimaHora>300000) {
+      let b=ref===refAnterior && adiantada ? await adiantada : null;
+      if (!b) b=await buscar(ref);
+      if (!b || !Number.isInteger(numero) || numero<0 || numero>PFO.grade(b.grade).n) {
+        limpar(); online(true);
+        entrada("Posição indisponível",codigo,"Confira o bloco e a quantidade de TVs no painel.");
+        $("voltar").hidden=false; return;
+      }
+      const dados=b.tv_informativos; delete b.tv_informativos;
+      b.modo_exibicao=PFO.modo(dados);
+      const itens=await conteudo(b,dados.filter(i=>!PFO.controle(i)));
+      const mudou=!bloco || b.grade!==bloco.grade || b.id!==bloco.id || pos!==numero;
+      bloco=b; lista=itens; pos=numero; ultimaData="";
+      document.title=(pos?"TV "+pos:"Prévia")+" • "+b.nome;
+      if (mudou) montar();
+      tique();
+      // Nunca confirmar uma revisão com um resultado adiantado anterior à leitura da revisão.
+      versao=adiantada && assinatura!==versao ? "" : assinatura;
+      ultimaHora=Date.now(); recebida=true;
+    }
+    $("teste").hidden=!(identificando || (previa && testePrevia>Date.now()));
+    $("entrada").hidden=true; document.body.classList.add("reproduzindo");
+    online(true);
+  } catch (e) { online(false); }
+  finally {
+    consultando=false;
+    const atraso=repetir?20:falhas?Math.min(15000,1800*falhas):direto?4000:1200;
+    repetir=false;timer=setTimeout(sincronizar,atraso);
+  }
+}
+function aviso(el,titulo,detalhe) {
+  const caixa=document.createElement("div"); caixa.className="mensagem";
+  caixa.append(texto("h1","",titulo),texto("p","",detalhe)); el.replaceChildren(caixa);
+}
+function web(item) {
+  const f=document.createElement("iframe"); f.src=item.endereco;
+  f.referrerPolicy="no-referrer"; f.allow="fullscreen; autoplay";
+  f.title=item.titulo;
+  return f;
+}
+function renovar(el) {
+  if (!el._web || el._esperando || !el._web.recarregar_min || !navigator.onLine) return;
+  if (Date.now()-el._em<el._web.recarregar_min*60000) return;
+  const velho=el.querySelector("iframe"), novo=web(el._web);
+  novo.style.visibility="hidden"; el._esperando=true;
+  let pronto;
+  const fim=setTimeout(()=>{
+    clearTimeout(pronto); novo.onload=null; novo.remove(); el._esperando=false; el._em=Date.now();
+  },60000);
+  novo.onload=()=>{
+    clearTimeout(pronto);
+    pronto=setTimeout(()=>{
+      clearTimeout(fim); novo.onload=null; novo.style.visibility=""; velho.remove(); el._esperando=false; el._em=Date.now();
+    },8000);
+  };
+  el.append(novo);
+}
+function criar(item) {
+  const el=document.createElement("div");
+  el.className="item"; el.dataset.item=item.id;
+  if (item.tipo==="web") {
+    if (previa) {
+      const app=({bi:"Power BI",pi:"PI Vision",site:"Site"})[item.layout?.app]||"Relatório";
+      aviso(el,item.titulo,app+"  ·  Verifique o acesso no PC das TVs");
+    }
+    else if (!item.url?.startsWith("pfo1.")) aviso(el,"Link antigo","Edite o relatório no painel para configurar o acesso protegido.");
+    else if (!item.endereco) aviso(el,"Relatório protegido","Reabra esta TV pelo link privado do painel administrativo.");
+    else { el._web=item; el._em=Date.now(); el.append(web(item)); }
+  } else if (item.tipo==="montado" && item.layout?.pfo==="trizy-v1") {
+    if(previa) aviso(el,item.titulo,"Trizy  ·  Confira a fila no PC das TVs");
+    else {
+      const f=document.createElement("iframe");
+      f.src="./trizy.html?tv=1&v=3";f.title="Trizy · Fila de caminhões";
+      f.style.background="#061d32";f.style.pointerEvents="none";el.append(f);
+    }
+  } else if (item.tipo==="montado") {
+    el.style.backgroundColor=item.layout?.bg || "#0b5d3b";
+    const caixa=document.createElement("div");
+    caixa.className="tv-caixa"; caixa.dataset.aspecto=item.layout?.aspecto || 16/9;
+    TVRender.montar(caixa,item.layout,urlImg);
+    el.append(caixa);
+  } else if (item.tipo==="imagem" || item.tipo==="video") {
+    const video=item.tipo==="video";
+    const m=document.createElement(video?"video":"img");
+    if (video) { m.muted=true; m.loop=true; m.playsInline=true; m.preload="auto"; }
+    else { m.className="foto"; m.alt=item.titulo; }
+    m.onerror=()=>{
+      if (el._tentativa) return;
+      el._tentativa=true;
+      aviso(el,"Mídia indisponível","Confira o arquivo no painel. Tentando novamente em 30 segundos.");
+      setTimeout(()=>{
+        if (!el.isConnected) return;
+        el._tentativa=false; el.replaceChildren(m); m.src=urlImg(item.imagem_path);
+      },30000);
+    };
+    m.src=urlImg(item.imagem_path); el.append(m);
+  } else {
+    el.classList.add("comunicado");
+    el.style.backgroundColor=item.cor || "#0b5d3b";
+    el.append(texto("div","etiqueta","Comunicado   /   Porto Franco"),texto("h1","",item.titulo),texto("p","",item.texto || ""));
+  }
+  return el;
+}
+function ajustar(no) {
+  const caixa=no.querySelector(".tv-caixa");
+  if (caixa) {
+    const a=Number(caixa.dataset.aspecto)||16/9, w=no.clientWidth,h=no.clientHeight;
+    const largura=Math.min(w,h*a), altura=largura/a;
+    Object.assign(caixa.style,{width:largura+"px",height:altura+"px",left:(w-largura)/2+"px",top:(h-altura)/2+"px"});
+    TVRender.fonte(caixa);
+  } else if (no.classList.contains("comunicado")) {
+    let h=no.clientHeight;
+    no.style.setProperty("--h",h+"px");
+    for (let j=0;j<30 && no.scrollHeight>no.clientHeight+1;j++) {
+      h*=.93; no.style.setProperty("--h",h+"px");
+    }
+  }
+}
+function sincronizarVideo(v,tempo) {
+  if (!v || !isFinite(v.duration) || !v.duration || v.readyState<1 || v.seeking) return;
+  const alvo=(tempo/1000)%v.duration;
+  if (Math.abs(v.currentTime-alvo)>.32) v.currentTime=alvo;
+  if (v.paused) v.play().catch(()=>{});
+}
+class Zona {
+  constructor(el,n) {
+    this.n=n; this.el=el; this.cache=new Map();
+    el.innerHTML='<div class="camadas"></div><div class="mini" hidden></div><div class="barra" hidden></div>';
+    this.camadas=el.firstChild; this.mini=el.children[1]; this.barra=el.children[2];
+    if (n) {
+      this.vazio=document.createElement("div"); this.vazio.className="relogio fundo"; this.vazio.hidden=true;
+      this.vazio.innerHTML='<div class="marca"><img src="simbolo.svg" alt="">ADM <span>Porto Franco</span></div><div class="hora"></div><div class="data"></div><div class="pos"></div>';
+      el.prepend(this.vazio);
+    }
+  }
+  ocultar() {
+    if (!this.atual) return;
+    this.atual.classList.remove("ativo");
+    this.atual.querySelector("video")?.pause();
+    this.atual=null;
+  }
+  exibir(sel,agora) {
+    if (!sel) {
+      this.ocultar(); this.barra.hidden=this.mini.hidden=true;
+      if (!this.vazio) return;
+      this.vazio.hidden=false;
+      this.vazio.querySelector(".hora").textContent=formatoHora.format(agora);
+      const data=formatoData.format(agora);
+      this.vazio.querySelector(".data").textContent=data[0].toUpperCase()+data.slice(1);
+      const lado=bloco.grade==="2x1"?(this.n===1?"Esquerda":"Direita"):bloco.nome;
+      this.vazio.querySelector(".pos").textContent="TV "+this.n+"   ·   "+lado+"   ·   Aguardando conteúdo";
+      return;
+    }
+    if (this.vazio) this.vazio.hidden=true;
+    const i=sel.item;
+    if (!this.cache.has(i.cache)) {
+      const el=criar(i); this.cache.set(i.cache,el); this.camadas.append(el);
+    }
+    const proximo=this.cache.get(i.cache);
+    if (this.atual!==proximo) {
+      if (proximo._web && !this.el.hidden) renovar(proximo);
+      this.ocultar(); this.atual=proximo; proximo.classList.add("ativo"); ajustar(proximo);
+    }
+    sincronizarVideo(proximo.querySelector("video"),sel.ms);
+    this.mini.hidden=!this.n || !bloco.relogio || i.tipo==="web" || i.layout?.pfo==="trizy-v1";
+    if (!this.mini.hidden) this.mini.textContent=formatoHora.format(agora);
+    this.barra.hidden=!this.n || !sel.progresso;
+    if (!this.barra.hidden) this.barra.style.transform="scaleX("+sel.progresso+")";
+  }
+  depurar(validas) {
+    this.cache.forEach((el,k)=>{ if (!validas.has(k)) { el.remove(); this.cache.delete(k); } });
+  }
+}
+function montar() {
+  const {c,r,n}=PFO.grade(bloco.grade);
+  const raiz=$("telas"),g=$("gradeTeste");
+  raiz.replaceChildren(); g.replaceChildren(); zonas=[];
+  raiz.style.gridTemplateColumns="repeat("+(pos?1:c)+",1fr)"; raiz.style.gridTemplateRows="repeat("+(pos?1:r)+",1fr)";
+  g.style.gridTemplateColumns="repeat("+c+",1fr)"; g.style.gridTemplateRows="repeat("+r+",1fr)";
+  $("teste").classList.toggle("impar",!!(c%2));
+  for (let i=1;i<=n;i++) {
+    if (!pos || pos===i) {
+      const el=document.createElement("div"); el.className="zona"; raiz.append(el);
+      zonas.push(new Zona(el,i));
+    }
+    const marca=document.createElement("div");
+    const lado=n===2?(i===1?"Esquerda":"Direita"):"Posição "+i;
+    marca.append(texto("span","",lado),texto("b","","TV "+String(i).padStart(2,"0")),texto("small","",bloco.nome+"   ·   "+(codigo||"Teste de alinhamento")));
+    g.append(marca);
+  }
+  pano=new Zona($("painel"),0); medir();
+}
+function medir() {
+  if (!bloco) return;
+  const {r}=PFO.grade(bloco.grade), h=pos?innerHeight:innerHeight/r;
+  $("telas").style.setProperty("--h",h+"px");
+  for (const id of ["painel","teste"]) {
+    const el=$(id);
+    Object.assign(el.style,PFO.corte(bloco.grade,pos,innerWidth,innerHeight));
+    el.style.setProperty("--h",h*(id==="teste"?1:r)+"px");
+  }
+  document.querySelectorAll(".item.ativo").forEach(ajustar);
+}
+function tique() {
+  if (!bloco || !pano) return;
+  const agora=Date.now(), hoje=formatoDia.format(agora);
+  if (ultimaData!==hoje) {
+    ultimaData=hoje;
+    ultimaLista=lista.filter(i=>i.data_inicio<=hoje && i.data_fim>=hoje);
+    const validas=new Set(ultimaLista.map(i=>i.cache));
+    [...zonas,pano].forEach(z=>z.depurar(validas));
+  }
+  const p=PFO.plano(bloco,ultimaLista,agora);
+  $("teste").hidden=!(identificando || (previa && testePrevia>agora));
+  $("painel").hidden=!p.conjunto;
+  if (p.conjunto) {
+    zonas.forEach(z=>z.ocultar()); pano.exibir(p.conjunto,agora);
+  } else {
+    pano.ocultar(); zonas.forEach(z=>z.exibir(p.individual(z.n),agora));
+  }
+}
+let lock=null;
+// O HTML do GitHub Pages muda em outro ritmo que a programação do Supabase.
+// Só trocar de versão quando os arquivos da próxima publicação já estiverem acessíveis.
+const buildAtual=Number(document.querySelector('meta[name="pfo-build"]')?.content);
+let verificandoBuild=false;
+async function verificarPublicacao(){
+  if (!buildAtual || verificandoBuild || !navigator.onLine || !recebida || falhas) return;
+  verificandoBuild=true;
+  try {
+    const url=new URL("./index.html",location.href);
+    url.searchParams.set("versao-tv",String(Math.floor(Date.now()/60000)));
+    const opcoes={cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)};
+    const r=await fetch(url,opcoes);
+    if (!r.ok || r.redirected) return;
+    const pagina=await r.text();
+    const proxima=Number(pagina.match(/<meta name="pfo-build" content="(\d+)"/)?.[1]);
+    if (!Number.isSafeInteger(proxima) || proxima<=buildAtual) return;
+    const arquivos=[...pagina.matchAll(/<(?:script src|link rel="stylesheet" href)="([^"]+)"/g)].map(m=>new URL(m[1],url));
+    if (!arquivos.length || arquivos.some(u=>u.origin!==location.origin)) return;
+    const respostas=await Promise.all(arquivos.map(u=>fetch(u,{...opcoes,cache:"reload"})));
+    if (respostas.some(r=>!r.ok || r.redirected || /text\/html/i.test(r.headers.get("content-type")))) return;
+    await Promise.all(respostas.map(r=>r.arrayBuffer()));
+    const destino=new URL(location.href);
+    destino.searchParams.set("v",String(proxima));
+    if (destino.href!==location.href && !falhas) location.replace(destino.href);
+  } catch {
+    // Não interrompa o conteúdo se o Pages estiver fora do ar.
+  } finally { verificandoBuild=false; }
+}
+async function manterLigada() {
+  if (previa || document.hidden || (lock && !lock.released)) return;
+  try { lock=await navigator.wakeLock?.request("screen"); } catch {}
+}
+addEventListener("resize",medir);
+if (!codigo && !blocoURL && !params.has("tela")) iniciar();
+else {
+  sincronizar(); manterLigada();
+  if (window.supabase) {
+    const cliente=supabase.createClient(cfg.url,cfg.key,{auth:{
+      storageKey:"pfo_tv_visitante",persistSession:false,autoRefreshToken:false,detectSessionInUrl:false
+    }});
+    PFO.conectar(cliente,()=>{ultimoSinal=Date.now();sincronizar();},ok=>{
+      direto=ok;
+      document.documentElement.dataset.canal=ok?"direto":"reserva";
+      if (!ok) sincronizar();
+    });
+  }
+  if (previa) addEventListener("message",e=>{
+    if (e.origin!==location.origin || e.source!==parent || e.data?.tipo!=="testePFO") return;
+    testePrevia=Number(e.data.ate)||0; tique();
+  });
+  setInterval(tique,140);
+  if (!previa) setInterval(verificarPublicacao,60000);
+  setInterval(()=>document.querySelectorAll(".item.ativo").forEach(renovar),15000);
+  addEventListener("online",sincronizar);
+  addEventListener("offline",()=>online(false));
+  addEventListener("hashchange",()=>{
+    const nova=new URLSearchParams(location.hash.slice(1)).get("chave");
+    if (!nova) return;
+    history.replaceState(null,"",location.pathname+location.search);
+    chavePendente=nova;versao="";ultimoSinal=Date.now();sincronizar();
+  });
+  addEventListener("storage",e=>{ if (e.key?.startsWith("pfo.relatorio.")) { versao=""; sincronizar(); } });
+  document.addEventListener("visibilitychange",()=>{if (!document.hidden){manterLigada();sincronizar();tique();}});
+  document.addEventListener("click",()=>{
+    if (!previa && recebida && $("entrada").hidden && !document.fullscreenElement)
+      document.documentElement.requestFullscreen?.().catch(()=>{});
+  });
+}

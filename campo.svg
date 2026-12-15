@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 810" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2=".85">
+      <stop stop-color="#052442"/><stop offset=".48" stop-color="#094766"/><stop offset="1" stop-color="#168a81"/>
+    </linearGradient>
+    <radialGradient id="sun"><stop stop-color="#b5e693" stop-opacity=".8"/><stop offset="1" stop-color="#3fbca7" stop-opacity="0"/></radialGradient>
+    <linearGradient id="land" x1=".15" y1=".5" x2=".95" y2=".35">
+      <stop stop-color="#045161"/><stop offset=".7" stop-color="#139077"/><stop offset="1" stop-color="#42b577"/>
+    </linearGradient>
+    <linearGradient id="hill" x1=".2" y1=".2" x2=".9" y2=".8">
+      <stop stop-color="#0c3753"/><stop offset="1" stop-color="#0c6964"/>
+    </linearGradient>
+    <linearGradient id="ray"><stop stop-color="#63dfad" stop-opacity=".1"/><stop offset=".96" stop-color="#beef97" stop-opacity=".65"/></linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1440v810H0z"/>
+  <circle cx="1190" cy="557" r="540" fill="url(#sun)"/>
+  <circle cx="1190" cy="557" r="99" fill="#dcffb4" opacity=".96"/>
+  <path d="M0 440Q290 375 625 530T1440 524V810H0" fill="#0a5262"/>
+  <path fill="#93ce73" d="M1440 437Q1259 459 1076 542T400 689L1440 810"/>
+  <path fill="url(#land)" d="M1440 495Q1230 478 887 594T0 754V810H1440Z"/>
+  <g fill="none" stroke="url(#ray)" stroke-width="3" opacity=".75">
+  <path d="M1215 512 Q1060 540 -700 845"/>
+  <path d="M1215 512 Q1070 545 -577 845"/>
+  <path d="M1215 512 Q1080 550 -454 845"/>
+  <path d="M1215 512 Q1090 555 -331 845"/>
+  <path d="M1215 512 Q1100 560 -208 845"/>
+  <path d="M1215 512 Q1110 565 -85 845"/>
+  <path d="M1215 512 Q1120 570 38 845"/>
+  <path d="M1215 512 Q1130 575 161 845"/>
+  <path d="M1215 512 Q1140 580 284 845"/>
+  <path d="M1215 512 Q1150 585 407 845"/>
+  <path d="M1215 512 Q1160 590 530 845"/>
+  <path d="M1215 512 Q1170 595 653 845"/>
+  <path d="M1215 512 Q1180 600 776 845"/>
+  <path d="M1215 512 Q1190 605 899 845"/>
+  <path d="M1215 512 Q1200 610 1022 845"/>
+  <path d="M1215 512 Q1210 615 1145 845"/>
+  <path d="M1215 512 Q1220 620 1268 845"/>
+  <path d="M1215 512 Q1230 625 1391 845"/>
+  <path d="M1215 512 Q1240 630 1514 845"/>
+  <path d="M1215 512 Q1250 635 1637 845"/>
+  <path d="M1215 512 Q1260 640 1760 845"/>
+  <path d="M1215 512 Q1270 645 1883 845"/>
+  <path d="M1215 512 Q1280 650 2006 845"/>
+  <path d="M1215 512 Q1290 655 2129 845"/>
+  </g>
+  <path fill="url(#hill)" d="M0 480Q359 469 739 660T1440 731V810H0Z"/>
+  <g stroke="#279382" stroke-width="2" fill="none" opacity=".43">
+  <path d="M-30 493 Q265 453 1220 855"/>
+  <path d="M-30 513 Q262 479 1149 855"/>
+  <path d="M-30 533 Q259 505 1078 855"/>
+  <path d="M-30 553 Q256 531 1007 855"/>
+  <path d="M-30 573 Q253 557 936 855"/>
+  <path d="M-30 593 Q250 583 865 855"/>
+  <path d="M-30 613 Q247 609 794 855"/>
+  <path d="M-30 633 Q244 635 723 855"/>
+  <path d="M-30 653 Q241 661 652 855"/>
+  <path d="M-30 673 Q238 687 581 855"/>
+  <path d="M-30 693 Q235 713 510 855"/>
+  <path d="M-30 713 Q232 739 439 855"/>
+  <path d="M-30 733 Q229 765 368 855"/>
+  <path d="M-30 753 Q226 791 297 855"/>
+  <path d="M-30 773 Q223 817 226 855"/>
+  <path d="M-30 793 Q220 843 155 855"/>
+  <path d="M-30 813 Q217 869 84 855"/>
+  <path d="M-30 833 Q214 895 13 855"/>
+  </g>
+</svg>
