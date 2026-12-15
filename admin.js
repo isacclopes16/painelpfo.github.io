@@ -800,7 +800,7 @@ function previa() {
     const v = document.createElement("video"); v.src = src; v.muted = true; v.autoplay = true; v.loop = true; box.appendChild(v);
   } else if(t==="trizy"){
     const f=document.createElement("iframe");
-    f.src="trizy-onedrive.html?demo=1&v=2";f.title="Fila da Trizy com dados fictícios";box.appendChild(f);
+    f.src="trizy-onedrive.html?demo=1&v=4";f.title="Fila da Trizy com dados fictícios";box.appendChild(f);
   } else if (t === "web") {
     const hint=document.createElement("div");hint.className="vazio";
     hint.textContent=$("url").value.trim()?"Clique em Testar na prévia para conferir o acesso.":"Cole o endereço do painel ou relatório.";
