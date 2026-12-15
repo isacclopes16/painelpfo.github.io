@@ -447,7 +447,7 @@ function painelAtual() {
   $("orientacao").textContent=ident.length
     ?"Autorize o Power BI e o PI Vision pelo PIN das telas, sem abrir links privados."
     :"Primeiro, vincule os códigos em Configurar TVs.";
-  $("btnLiberar").disabled=!ident.some(t=>t.posicao>=1 && t.posicao<=g.n);
+  $("btnLiberarForm").disabled=$("btnLiberar").disabled=!ident.some(t=>t.posicao>=1 && t.posicao<=g.n);
   document.querySelectorAll("#escolhas button").forEach(b=>{
     const ativo=b.dataset.modo===modoAtivo;
     b.classList.toggle("sel",ativo); b.setAttribute("aria-pressed",String(ativo));
@@ -633,6 +633,7 @@ const ehTrizy=it=>it.tipo==="montado" && it.layout?.pfo==="trizy-v1";
 document.querySelectorAll("input[name=tipo]").forEach(r => r.addEventListener("change", () => {
   const t = tipoAtual(); configurarWeb();
   $("blocoImagem").classList.toggle("esconde", t !== "imagem");
+  $("avisoOriginal").hidden=t!=="imagem";
   $("blocoVideo").classList.toggle("esconde", t !== "video");
   $("blocoTexto").classList.toggle("esconde", t !== "texto");
   $("blocoTrizy").classList.toggle("esconde", t !== "trizy");
@@ -641,6 +642,7 @@ document.querySelectorAll("input[name=tipo]").forEach(r => r.addEventListener("c
     if(+$("duracao").value<30) $("duracao").value=60;
   } else if(!editando && $("titulo").value==="Trizy · Fila de caminhões") $("titulo").value="";
   $("blocoWeb").classList.toggle("esconde", t !== "web");
+  $("btnLiberarForm").hidden=t!=="web";
   $("blocoMontar").classList.toggle("esconde", t !== "montado");
   $("previa").classList.toggle("esconde", t === "montado");
   $("rotuloPrevia").classList.toggle("esconde", t === "montado");
@@ -671,21 +673,83 @@ document.querySelectorAll(".atalhos button").forEach(b => b.onclick = () => {
 });
 
 function textoArquivo() {
-  if (arquivoNovo) return;
-  $("caixaArquivo").innerHTML = editando?.imagem_path && editando.tipo === "imagem"
-    ? "Imagem atual mantida (clique para trocar)"
-    : "Clique ou solte a imagem aqui<br><small>Até 15 MB</small>";
+  const box=$("caixaArquivo");
+  if(arquivoNovo){
+    const nome=document.createElement("b"), info=document.createElement("small");
+    nome.textContent=arquivoNovo.name;
+    info.textContent="Arquivo original · Clique para trocar";
+    box.replaceChildren(nome,info);
+  } else {
+    box.innerHTML=editando?.imagem_path && editando.tipo==="imagem"?
+      "Imagem atual mantida<br><small>Clique para substituir pelo arquivo original</small>":
+      "<b>Clique ou solte a imagem aqui</b><small>Até 50 MB · Sem redução de qualidade</small>";
+  }
 }
-$("caixaArquivo").onclick = () => $("arquivo").click();
-$("arquivo").addEventListener("change", () => {
-  const f = $("arquivo").files[0];
-  if (!f) return;
-  if (f.size > 15 * 1024 * 1024) return msg($("msgForm"), "Imagem muito grande (máx. 15 MB).", "erro");
-  arquivoNovo = f;
-  $("caixaArquivo").textContent = "✔ " + f.name + " (clique para trocar)";
-  if (!$("titulo").value) $("titulo").value = f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
-  previa();
+const medidas=(w,h)=>w+" × "+h+" px";
+function mostrarQualidade(box,img,file,e){
+  if(!box || !img?.naturalWidth)return;
+  const w=img.naturalWidth,h=img.naturalHeight;
+  const alvo=ImagensTV.alvo(tvCfg,onde.parede,e);
+  const {ampliar,faixas}=ImagensTV.analisar(w,h,alvo,e?(e.fit||"cover"):"contain");
+  const titulo=document.createElement("b");
+  const tamanho=file && (file.size<1048576 ? Math.max(1,Math.round(file.size/1024))+" KB" :
+    (file.size/1048576).toLocaleString("pt-BR",{maximumFractionDigits:1})+" MB");
+  titulo.textContent=medidas(w,h)+(file?" · "+tamanho:" · Imagem salva");
+  const dicas=[];
+  if(ampliar)dicas.push("A imagem será ampliada em "+ampliar+"% e pode perder nitidez.");
+  if(faixas)dicas.push("Haverá faixas "+faixas+".");
+  if(dicas.length)dicas.push("Para preencher "+(e?"este espaço":onde.parede?"o bloco":"a tela")+", exporte em "+medidas(alvo.w,alvo.h)+".");
+  else dicas.push("Resolução suficiente para "+(e?"este espaço.":onde.parede?"o panorama.":"cada TV."));
+  box.hidden=false;box.classList.toggle("aviso",!!(ampliar||faixas));
+  box.replaceChildren(titulo,document.createTextNode(dicas.join(" ")));
+}
+// O controle de leitura descarta respostas antigas ao trocar o arquivo ou fechar o editor.
+let leitura=0;
+const urlsEditor=new Set();
+async function lerImagem(file,pronta){
+  const id=++leitura;
+  let src;
+  $("btnSalvar").disabled=true;
+  msg($("msgForm"),"Conferindo a imagem…");
+  try{
+    const {blob}=await ImagensTV.original(file);
+    if(id!==leitura)return;
+    src=URL.createObjectURL(blob);
+    const im=new Image();
+    im.src=src;
+    try{await im.decode();}catch{throw Error("Não foi possível abrir a imagem. Confira o arquivo e tente novamente.");}
+    if(id!==leitura)return;
+    msg($("msgForm"),"");
+    if(pronta(im,src))urlsEditor.add(src);
+  }catch(e){
+    if(id===leitura)msg($("msgForm"),e.message,"erro");
+  }finally{
+    if(src && !urlsEditor.has(src))URL.revokeObjectURL(src);
+    if(id===leitura)$("btnSalvar").disabled=false;
+  }
+}
+$("caixaArquivo").onclick=()=>$("arquivo").click();
+$("arquivo").addEventListener("change",()=>{
+  const f=$("arquivo").files[0];
+  if(!f)return;
+  $("arquivo").value="";
+  lerImagem(f,()=>{
+    arquivoNovo=f;
+    textoArquivo();
+    if(!$("titulo").value)$("titulo").value=f.name.replace(/\.[^.]+$/,"").replace(/[-_]+/g," ").slice(0,120);
+    if(tipoAtual()==="imagem")previa();
+  });
 });
+$("verOriginal").onclick=()=>{
+  const i=$("previa").querySelector("img");
+  if(!i?.naturalWidth)return;
+  $("tituloOriginal").textContent="100% · "+medidas(i.naturalWidth,i.naturalHeight);
+  $("fotoOriginal").src=i.src;
+  $("janelaOriginal").showModal();
+  $("areaOriginal").scrollTo(0,0);
+};
+$("fecharOriginal").onclick=()=>$("janelaOriginal").close();
+$("janelaOriginal").onclose=()=>$("fotoOriginal").removeAttribute("src");
 
 $("caixaVideo").onclick = () => $("arqVideo").click();
 $("arqVideo").addEventListener("change", () => {
@@ -707,19 +771,29 @@ $("arqVideo").addEventListener("change", () => {
   previa();
 });
 
-["titulo", "texto"].forEach(id => $(id).addEventListener("input", previa));
+["titulo", "texto"].forEach(id => $(id).addEventListener("input", () => {if(tipoAtual()==="texto")previa();}));
 let tempoUrl=null,arquivoPrevia=null;
 $("url").addEventListener("input", () => { clearTimeout(tempoUrl); tempoUrl = setTimeout(previa, 800); });
 
 function previa() {
   const box = $("previa"), t = tipoAtual();
   if(arquivoPrevia){URL.revokeObjectURL(arquivoPrevia);arquivoPrevia=null;}
-  box.innerHTML = ""; box.style.background = "#000";
+  $("qualidade").hidden=$("verOriginal").hidden=true;
+  box.innerHTML = ""; box.style.background = "#050b10";
   if (t === "imagem") {
     let src = arquivoNovo ? (arquivoPrevia=URL.createObjectURL(arquivoNovo)) : (editando?.tipo === "imagem" && editando.imagem_path ? urlImg(editando.imagem_path) : null);
     if (!src) { box.innerHTML = '<div class="vazio">Escolha uma imagem</div>'; return; }
-    const f = document.createElement("div"); f.className = "fundo"; f.style.backgroundImage = `url("${src}")`;
-    const i = document.createElement("img"); i.src = src; box.append(f, i);
+    const i=document.createElement("img");
+    i.alt="Prévia da imagem";
+    i.onload=()=>{
+      if(i.parentNode!==box)return;
+      mostrarQualidade($("qualidade"),i,arquivoNovo);
+      $("verOriginal").hidden=false;
+    };
+    i.onerror=()=>{
+      if(i.parentNode===box)box.innerHTML='<div class="vazio">Não foi possível abrir esta imagem. Selecione o arquivo original.</div>';
+    };
+    box.append(i);i.src=src;
   } else if (t === "video") {
     let src = videoNovo ? (arquivoPrevia=URL.createObjectURL(videoNovo)) : (editando?.tipo === "video" && editando.imagem_path ? urlImg(editando.imagem_path) : null);
     if (!src) { box.innerHTML = '<div class="vazio">Escolha um vídeo</div>'; return; }
@@ -741,23 +815,10 @@ function previa() {
   }
 }
 
-// reduz a imagem (fica leve na TV)
-async function prepararImagem(file) {
-  if (file.type === "image/gif") return { blob: file, ext: "gif", tipo: "image/gif" };
-  const g = grade(), maxW = onde.parede ? 1920 * g.c : 1920, maxH = onde.parede ? 1080 * g.r : 1080;
-  const bmp = await createImageBitmap(file);
-  const s = Math.min(1, maxW / bmp.width, maxH / bmp.height);
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, c.width, c.height);
-  ctx.drawImage(bmp, 0, 0, c.width, c.height);
-  const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.88));
-  return { blob, ext: "jpg", tipo: "image/jpeg" };
-}
+// A mídia permanece no formato original em todos os destinos, inclusive no editor.
 const nomeNovo = ext => `${hoje()}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
 async function subir(file) {
-  const { blob, ext, tipo: mime } = await prepararImagem(file);
+  const { blob, ext, tipo: mime } = await ImagensTV.original(file);
   const novo = nomeNovo(ext);
   const { error } = await sb.storage.from(cfg.bucket).upload(novo, blob, { contentType: mime, cacheControl: "31536000" });
   if (error) throw error;
@@ -773,6 +834,7 @@ async function subirVideo(file) {
 
 $("form").addEventListener("submit", async e => {
   e.preventDefault();
+  if($("btnSalvar").disabled)return;
   const tipo = tipoAtual();
   const titulo = $("titulo").value.trim();
   const inicio = $("inicio").value, fim = $("fim").value;
@@ -800,7 +862,7 @@ $("form").addEventListener("submit", async e => {
     let caminho = null;
     if (tipo === "imagem") {
       caminho = editando?.tipo === "imagem" ? editando.imagem_path : null;
-      if (arquivoNovo) { msg($("msgForm"), "Enviando imagem..."); caminho = await subir(arquivoNovo); }
+      if (arquivoNovo) { msg($("msgForm"), "Enviando a imagem original…"); caminho = await subir(arquivoNovo); }
     }
     if (tipo === "video") {
       caminho = editando?.tipo === "video" ? editando.imagem_path : null;
@@ -844,7 +906,7 @@ $("form").addEventListener("submit", async e => {
     const depois=[caminho,...TVRender.imagens(layoutFinal)].filter(Boolean);
     const st=status({...dados,ativo:editando?editando.ativo:true});
     const recado=st!=="noar"?"Salvo. Situação atual · "+NOMES[st]:!permite(dados)?"Salvo na fila. Troque o modo de exibição para visualizar.":tipo==="web"?
-      "Relatório salvo. Na primeira vez, clique em Liberar TVs abaixo da prévia do bloco.":tipo==="trizy"?
+      "Relatório salvo. Se alguma tela mostrar Relatório protegido, clique em Liberar TVs.":tipo==="trizy"?
       "Fila salva. Verifique a conexão com o robô no perfil das TVs.":"Conteúdo enviado para as TVs.";
     $("edicao").close();notificar(recado);
     $("msgControle").scrollIntoView({block:"nearest",behavior:"smooth"});
@@ -857,6 +919,10 @@ $("form").addEventListener("submit", async e => {
 });
 
 function limparForm() {
+  leitura++;$("btnSalvar").disabled=false;
+  for(const url of urlsEditor)URL.revokeObjectURL(url);
+  urlsEditor.clear();
+  $("editor").replaceChildren();$("props").replaceChildren();
   editando = null; arquivoNovo = null; videoNovo = null;
   lay = novoLayout(); sel = null;
   onde = { telas: [1], parede: false };
@@ -888,7 +954,7 @@ async function editar(it) {
   $("texto").value = it.texto || "";
   if(it.tipo==="web"){
     try{ $("url").value=it.url?.startsWith("pfo1.")?await PFO.decifrar(lerChave(),it.url):it.url||""; }
-    catch{msg($("msgForm"),"Importe um link privado em Acesso dos relatórios.","erro");}
+    catch{msg($("msgForm"),"Abra Recuperar acesso com link privado para importar a chave do bloco.","erro");}
   }
   $("recarregar").value = it.recarregar_min ?? 15;
   corSel = it.cor || CORES[0]; marcarCor();
@@ -1133,6 +1199,15 @@ function atualizarNo(i) {
   if (!velho || !novo) return desenharEditor();
   prepararNo(novo, i);
   velho.replaceWith(novo);
+  qualidadeElemento();
+}
+function qualidadeElemento(){
+  const e=lay.elementos[sel], box=$("qualidadeElemento");
+  if(e?.t!=="img" || !box)return;
+  const foto=$("editor").querySelector('.tv-el[data-i="'+sel+'"] img');
+  if(!foto)return;
+  const conferir=()=>{if(foto.isConnected && box.isConnected)mostrarQualidade(box,foto,e._file,e);};
+  if(foto.complete)conferir();else foto.addEventListener("load",conferir,{once:true});
 }
 function marcarSel() { document.querySelectorAll("#editor .tv-el").forEach(d => d.classList.toggle("sel", +d.dataset.i === sel)); }
 $("editor").addEventListener("pointerdown", ev => { if (ev.target === $("editor")) { sel = null; marcarSel(); painel(); } });
@@ -1149,7 +1224,7 @@ function arrastar(ev, i, modo) {
     else { e.w = meio(limita(ini.ew + dx, 1, 100 - e.x)); e.h = meio(limita(ini.eh + dy, 3, 100 - e.y)); }
     Object.assign(no.style, { left: e.x + "%", top: e.y + "%", width: e.w + "%", height: e.h + "%" });
   };
-  const soltar = () => { removeEventListener("pointermove", mover); removeEventListener("pointerup", soltar); };
+  const soltar = () => { qualidadeElemento(); removeEventListener("pointermove", mover); removeEventListener("pointerup", soltar); };
   addEventListener("pointermove", mover);
   addEventListener("pointerup", soltar);
 }
@@ -1196,10 +1271,12 @@ function painel() {
   } else {
     p.innerHTML = `<h3>Imagem</h3>
       <div class="acoes" style="margin-top:8px"><button type="button" class="btn primario peq" id="pTrocar" style="width:100%">${(e.path || e._file) ? "Trocar imagem" : "Escolher imagem"}</button></div>
+      <div id="qualidadeElemento" class="qualidade" role="status" hidden></div>
       <label>Encaixe</label>
       <div class="seg" id="pFit"><button type="button" data-v="cover">Preencher (corta)</button><button type="button" data-v="contain">Mostrar inteira</button></div>
       <label>Cantos arredondados</label><input type="range" id="pRaio" min="0" max="10" step="0.5">`;
     $("pTrocar").onclick = () => escolherImagem(sel);
+    qualidadeElemento();
     $("pRaio").value = e.raio || 0;
     $("pRaio").oninput = () => { e.raio = +$("pRaio").value; atualizarNo(sel); };
     segmento("pFit", e.fit || "cover", v => { e.fit = v; });
@@ -1244,26 +1321,25 @@ $("addTxt").onclick = () => {
   sel = lay.elementos.length - 1; desenharEditor();
   $("pTexto").select();
 };
-$("arqEl").addEventListener("change", () => {
-  const f = $("arqEl").files[0];
-  if (!f) return;
-  if (f.size > 15 * 1024 * 1024) return msg($("msgForm"), "Imagem muito grande (máx. 15 MB).", "erro");
-  const src = URL.createObjectURL(f);
-  const im = new Image();
-  im.onload = () => {
-    if (alvoImagem === "novo") {
-      const a = aspectoAtual();
-      let w = 40 / (a / (16 / 9)), h = w * (im.height / im.width) * a;
-      if (h > 80) { w = w * 80 / h; h = 80; }
-      lay.elementos.push({ ...eImg(meio((100 - w) / 2), meio((100 - h) / 2), meio(w), meio(h)), _file: f, _src: src });
-      sel = lay.elementos.length - 1;
-    } else {
-      const e = lay.elementos[alvoImagem];
-      e._file = f; e._src = src; sel = alvoImagem;
+$("arqEl").addEventListener("change",()=>{
+  const f=$("arqEl").files[0],alvo=alvoImagem==="novo"?null:lay.elementos[alvoImagem];
+  if(!f)return;
+  $("arqEl").value="";
+  lerImagem(f,(im,src)=>{
+    if(tipoAtual()!=="montado")return;
+    if(!alvo){
+      const a=aspectoAtual();
+      let w=40/(a/(16/9)),h=w*(im.naturalHeight/im.naturalWidth)*a;
+      if(h>80){w=w*80/h;h=80;}
+      lay.elementos.push({...eImg(meio((100-w)/2),meio((100-h)/2),meio(w),meio(h)),_file:f,_src:src});
+      sel=lay.elementos.length-1;
+    }else{
+      if(!lay.elementos.includes(alvo))return;
+      alvo._file=f;alvo._src=src;sel=lay.elementos.indexOf(alvo);
     }
     desenharEditor();
-  };
-  im.src = src;
+    return true;
+  });
 });
 
 [...CORES, "#ffffff"].forEach(c => {

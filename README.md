@@ -5,7 +5,7 @@ Site estático em GitHub Pages. O painel administrativo e os reprodutores usam o
 ## Instalação em duas TVs
 
 1. No PC das TVs escolha **Win + P → Estender**. Alinhe os monitores nas configurações de vídeo, com a TV 1 à esquerda. Use a mesma resolução, escala e zoom em ambas.
-2. No perfil do administrador abra [o painel](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=4). Selecione o bloco e a disposição **2 lado a lado** em **Configurar TVs**.
+2. No perfil do administrador abra [o painel](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=5). Selecione o bloco e a disposição **2 lado a lado** em **Configurar TVs**.
 3. Se houver códigos vinculados, copie o link de cada posição. No PC das TVs, abra duas janelas independentes com **Ctrl + N**, mova uma para cada tela e pressione **F11** nas duas. O painel de controle pode ficar em outro perfil ou em outro PC.
 4. Para uma TV nova, abra [Conectar TV](https://isacclopes16.github.io/painelpfo.github.io/), gere o código e selecione-o na posição correta em **Configurar TVs**. Salve um favorito por janela.
 5. Clique em **Testar alinhamento**. O círculo deve se completar na emenda. Se os lados estiverem trocados, use **Inverter TVs**. O teste termina sozinho após cerca de 30 segundos.
@@ -15,7 +15,7 @@ A prévia do bloco não registra uma TV. O estado online indica comunicação re
 ## Liberar TVs pelo painel
 
 1. Abra o painel no perfil administrativo que cadastrou os relatórios e selecione o bloco. Também é possível liberar as TVs antes de cadastrar o primeiro relatório.
-2. Com as telas abertas pelos códigos individuais no mesmo site do painel, clique em **Liberar TVs**, abaixo de **Prévia do bloco**. O pedido vale por três minutos. Uma tela que já tem acesso confirma automaticamente.
+2. Com as telas abertas pelos códigos individuais no mesmo site do painel, clique em **Liberar TVs**, abaixo de **Prévia do bloco** ou ao lado de **Publicar** no cadastro de Power BI, PI Vision ou Site. O cadastro continua aberto e só será enviado ao salvar. O pedido vale por três minutos. Uma tela que já tem acesso confirma automaticamente.
 3. Digite no painel o PIN de seis números exibido em cada TV, respeitando a posição indicada. Confira os números na tela física ou peça a alguém de confiança que os leia lá. Os códigos de quatro caracteres identificam as TVs e não servem como PIN.
 4. Clique em **Liberar 2 TVs** e aguarde **Acesso salvo**. Se apenas uma TV estiver disponível, preencha só o PIN dela. Clique em **Novo PIN** se o tempo se esgotar.
 5. A autorização dos endereços fica no perfil de exibição, por bloco. Janelas do mesmo perfil compartilham a chave. Repita a autorização ao trocar de perfil ou apagar os dados do site. A conta corporativa precisa ter acesso aos relatórios no PC das TVs. O painel não transfere o login do Power BI nem do PI Vision.
@@ -41,12 +41,20 @@ Em **Novo conteúdo**, selecione o tipo e o destino. **Nas duas TVs** adiciona o
 
 Novos itens ativos e a ação **Exibir agora** têm preferência no destino selecionado pela duração do item. A recarga da página de um relatório é independente da troca de conteúdo e da atualização da fonte dos indicadores.
 
+## Nitidez das imagens
+
+Em **Imagem** e **Montar tela**, o painel envia JPG, PNG, WebP e GIF de até 50 MB por arquivo, sem redimensionar ou recomprimir. Os arquivos são públicos e conservam os metadados originais. Remova dados privados, como a localização da foto, antes de publicar.
+
+Para textos e tabelas, exporte a arte em PNG diretamente da fonte. Em duas TVs Full HD, use **1920 × 1080 px** em cada tela ou **3840 × 1080 px** em **Panorâmica**. O aviso de ampliação considera a resolução configurada por TV e o destino selecionado. Use **Ver em 100%** para conferir o arquivo original. Uma resolução alta não recupera detalhes que já foram perdidos.
+
+Para substituir uma imagem comprimida pela versão anterior, abra **Programação → Editar**, selecione o arquivo original e clique em **Salvar alterações**. O item mantém a posição, o destino e a programação.
+
 ## Relatórios e segurança
 
 - Para Power BI, use **Arquivo → Inserir relatório → Site ou portal**. O painel reconhece o endereço seguro de incorporação e endereços diretos compatíveis de relatórios. Não use a opção pública da Microsoft para dados internos.
 - Para PI Vision, use o endereço HTTPS da tela, com o fim do intervalo em `*` quando quiser acompanhar o instante atual. O modo quiosque pode ser desligado.
 - Use **Testar na prévia** e **Abrir no navegador**. Se apenas o acesso direto funcionar, consulte a TI sobre incorporação, autenticação e rede. O login corporativo no perfil das TVs continua obrigatório quando o serviço o exige.
-- O aplicativo cifra os novos endereços com AES-GCM no navegador. A chave do bloco fica no perfil administrativo e nos perfis autorizados das TVs. Guarde uma cópia de um **Link privado** em local restrito para recuperar a chave. Se a rede impedir a liberação por PIN, abra o link privado correspondente uma vez no perfil de exibição. O site remove o fragmento com a chave da barra de endereços. Outro administrador pode importar o link do bloco em **Editar → Acesso dos relatórios no PC das TVs**. Se todas as cópias forem perdidas, será necessário recadastrar os endereços.
+- O aplicativo cifra os novos endereços com AES-GCM no navegador. A chave do bloco fica no perfil administrativo e nos perfis autorizados das TVs. Guarde uma cópia de um **Link privado** em local restrito para recuperar a chave. Se a rede impedir a liberação por PIN, abra o link privado correspondente uma vez no perfil de exibição. O site remove o fragmento com a chave da barra de endereços. Outro administrador pode importar o link do bloco em **Editar → Recuperar acesso com link privado**. Se todas as cópias forem perdidas, será necessário recadastrar os endereços.
 - Revise os links cadastrados pela versão antiga. Edite e salve novamente para cifrar o endereço. O código curto serve para identificar a tela. Ele sozinho não dá acesso a relatórios cifrados.
 - O site, os títulos, as imagens, os vídeos e os textos em exibição são públicos. Não envie material interno, credenciais ou tokens. Cadastros antigos podem guardar o e-mail de autoria. A nova interface não inclui o e-mail em novos cadastros. O projeto continua sujeito às políticas existentes de acesso do Supabase.
 

@@ -46,7 +46,9 @@
     parar(o);
     confirmar.hidden=true;renovar.hidden=true;
     $("validadePIN").textContent="Autorização concluída";
-    texto(mensagem+" A programação continua automaticamente.","ok");
+    const cadastro=$("edicao").open;
+    texto(mensagem+(cadastro?" Feche esta janela para voltar ao cadastro.":" A programação continua automaticamente."),"ok");
+    if(cadastro)msg($("msgForm"),mensagem+" O cadastro ainda precisa ser salvo.","ok");
     notificar(mensagem+" Se o serviço pedir login, use a conta autorizada no PC das TVs.");
     $("fecharAcesso").focus();
   }
@@ -129,7 +131,7 @@
       try{
         if(!A.segredo(s))throw Error();
         await Promise.all(links.map(i=>PFO.decifrar(s,i.url)));
-      }catch{throw Error("Use o perfil que cadastrou os relatórios ou importe um link privado em Editar → Acesso dos relatórios.");}
+      }catch{throw Error("Use o perfil que cadastrou os relatórios ou importe um link privado em Editar → Recuperar acesso com link privado.");}
     }
     if(!vigente(o))return;
     if(s && !A.segredo(s)) throw Error("A chave deste perfil é inválida. Importe o link privado do bloco.");
@@ -221,6 +223,7 @@
     finally{if(vigente(o)){o.ocupado=false;habilitar(o);}}
   };
   $("btnLiberar").onclick=abrir;
+  $("btnLiberarForm").onclick=abrir;
   renovar.onclick=abrir;
   $("fecharAcesso").onclick=()=>modal.close();
   modal.addEventListener("close",cancelar);

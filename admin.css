@@ -86,7 +86,6 @@
   .arquivo:hover { border-color:var(--verde2); }
 
   .previa { margin-top:6px; aspect-ratio:16/9; border-radius:8px; overflow:hidden; background:#000; position:relative; color:#fff; }
-  .previa .fundo { position:absolute; inset:-6%; background-size:cover; background-position:center; filter:blur(18px) brightness(.4); }
   .previa img, .previa video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
   .previa iframe { position:absolute; inset:0; width:100%; height:100%; border:0; background:#fff; }
   .previa .txt { position:absolute; inset:0; padding:6% 8%; display:flex; flex-direction:column; justify-content:center; }
@@ -249,9 +248,24 @@ button:focus-visible,a:focus-visible,.tipos label:focus-within,.archivo:focus-vi
 .onde button.parede.sel{background:#e7f2ff;color:#0d5180;border-color:#176ea9}
 .formgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:8px}
 .campos,.colPrevia{min-width:0}
-.arquivo{display:grid;place-content:center;min-height:90px;padding:12px;gap:4px}
+.arquivo{display:grid;place-content:center;min-height:90px;padding:12px;gap:4px;overflow-wrap:anywhere}
+.arquivo small{font-size:12px}
+.arquivo b{color:var(--verde)}
+.arquivo:focus-visible{outline:3px solid #16a88c;outline-offset:2px}
 .arquivo.arrastando{background:#e3f9ec;border-color:var(--verde)}
-.rotulo-previa{font-weight:600;font-size:13px;color:#244659}
+.rotulo-previa{font-weight:600;font-size:13px;color:#244659;display:flex;justify-content:space-between;align-items:center}
+#verOriginal{color:var(--verde);padding:4px 9px}
+.qualidade{background:#eaf8f4;color:#095b4d;border-radius:10px;margin-top:10px;line-height:1.48;font-size:13px;padding:10px 13px}
+.qualidade b{display:block;margin-bottom:2px;font-size:14px;font-variant-numeric:tabular-nums}
+.qualidade.aviso{background:#fff4da;color:#744609}
+.props .qualidade{padding:9px;font-size:12px}
+.props .qualidade b{font-size:13px}
+#janelaOriginal{border:0;border-radius:14px;overflow:hidden;width:96vw;max-width:96vw;height:94dvh;max-height:94dvh;margin:auto;color:var(--navy)}
+#janelaOriginal[open]{display:flex;flex-direction:column}
+#janelaOriginal::backdrop{background:#061c2de6}
+#janelaOriginal header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px}
+#areaOriginal{overflow:auto;flex:1;min-height:0;background:#050b10;overscroll-behavior:contain;display:flex}
+#fotoOriginal{max-width:none;max-height:none;flex:none;align-self:flex-start;margin:auto}
 .previa{background:#0b2c46}
 .previa .vazio{color:#d0e1eb;background:#102f46;width:100%;height:100%}
 .previa .txt{overflow-wrap:anywhere}
@@ -260,8 +274,11 @@ button:focus-visible,a:focus-visible,.tipos label:focus-within,.archivo:focus-vi
 #agenda summary,.segredo summary{font-size:13px;font-weight:600;cursor:pointer}
 .segredo p{font-size:13px;line-height:1.55;margin:10px 0}
 .testar{margin-top:10px}
-.rodapeForm{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 0 0;border-top:1px solid var(--borda);margin-top:18px;position:sticky;bottom:-1px;background:white}
-#btnSalvar{margin-left:auto;min-width:160px}
+.rodapeForm{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:12px 0;border-top:1px solid var(--borda);margin:18px 0 -12px;position:sticky;bottom:0;z-index:3;background:white}
+.acoesSalvar{display:flex;gap:10px;align-items:stretch;margin-left:auto;flex:none}
+#btnSalvar{min-width:160px}
+#btnLiberarForm{color:#046356;border:1px solid #098375;background:#ecfaf6}
+#btnLiberarForm:hover{background:#d5f4ec}
 #msgForm{margin:0}
 .alertaPub{font-size:12px;color:#4e6472;margin-top:12px;line-height:1.55}
 .largo .formgrid{grid-template-columns:1fr}
@@ -299,7 +316,8 @@ button:focus-visible,a:focus-visible,.tipos label:focus-within,.archivo:focus-vi
  #edicao{max-height:96dvh}#form{padding:16px}
  #form .tipos{gap:5px}#form .tipos label{font-size:11px}
  .formgrid{gap:6px}.rodapeForm{flex-wrap:wrap}
- #btnSalvar{width:100%}
+ .acoesSalvar{width:100%}.acoesSalvar button{flex:1;min-width:0;padding:10px 4px}
+ #btnSalvar{min-width:0}
  .terminal b{font-size:13px}.terminal .estado{font-size:11px}
  #edicao .linha2{grid-template-columns:repeat(2,minmax(0,1fr))}
  .instalar .cmd{max-width:78vw}

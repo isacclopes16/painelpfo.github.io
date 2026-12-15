@@ -6,14 +6,15 @@
 <meta name="referrer" content="no-referrer">
 <title>Painel de TVs • ADM Porto Franco</title>
 <link rel="icon" href="simbolo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=4">
+<link rel="stylesheet" href="admin.css?v=5">
 <script defer src="vendor/supabase-2.120.1.js"></script>
 <script defer src="config.js"></script>
 <script defer src="render.js"></script>
 <script defer src="painel.js?v=3"></script>
 <script defer src="acesso.js?v=4"></script>
-<script defer src="admin.js?v=4"></script>
-<script defer src="acesso-admin.js?v=4"></script>
+<script defer src="imagens.js?v=5"></script>
+<script defer src="admin.js?v=5"></script>
+<script defer src="acesso-admin.js?v=5"></script>
 </head>
 <body>
 <section id="telaLogin">
@@ -169,9 +170,10 @@
         <label for="titulo">Título</label>
         <input type="text" id="titulo" required maxlength="120" placeholder="Ex. Informativo da semana">
         <div id="blocoImagem">
-          <label>Imagem (JPG, PNG, WEBP ou GIF)</label>
+          <label for="arquivo">Imagem · JPG, PNG, WebP ou GIF</label>
           <div class="arquivo" role="button" tabindex="0" id="caixaArquivo"></div>
           <input type="file" id="arquivo" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          <div id="qualidade" class="qualidade" role="status" hidden></div>
         </div>
 
         <div id="blocoVideo" class="esconde">
@@ -207,8 +209,9 @@
           <label for="recarregar">Recarregar a página a cada (min)</label>
           <input type="number" id="recarregar" min="0" max="1440" value="15">
           <p class="ajuda">Zero mantém a página aberta. O próprio sistema controla os dados dos indicadores.</p>
-          <details class="segredo"><summary>Acesso dos relatórios no PC das TVs</summary>
-            <p>Depois de salvar, clique em Liberar TVs abaixo da prévia do bloco e digite os PINs. A chave fica neste perfil do navegador. Guarde uma cópia de um link privado em local restrito para recuperar o acesso em outro perfil administrativo.</p>
+          <p class="ajuda">Na primeira vez, use <b>Liberar TVs</b> ao lado do botão de salvar. Informe o PIN de cada tela e volte aqui para publicar.</p>
+          <details class="segredo"><summary>Recuperar acesso com link privado</summary>
+            <p>Use esta opção se você trocou de perfil administrativo e precisa recuperar a chave de relatórios existentes. Guarde uma cópia do link privado em local restrito.</p>
             <button type="button" class="btn peq" id="btnImportar">Importar link privado</button>
           </details>
         </div>
@@ -255,17 +258,28 @@
         </details>
         </div>
         <div class="colPrevia">
-          <div class="rotulo-previa" id="rotuloPrevia">Prévia</div>
+          <div class="rotulo-previa" id="rotuloPrevia">Prévia
+            <button class="btn peq" type="button" id="verOriginal" aria-haspopup="dialog" hidden>Ver em 100%</button>
+          </div>
           <div class="previa" id="previa"></div>
           <p class="ajuda" id="dicaPrevia"></p>
-          <p class="alertaPub">Use somente material autorizado para exibição pública. Títulos e mídias ficam acessíveis sem login. Nunca cole senhas ou tokens.</p>
+          <p class="alertaPub">Os títulos e arquivos são públicos. <span id="avisoOriginal">Confira os dados da imagem, inclusive a localização, antes de publicar. </span>Nunca cole senhas ou tokens.</p>
         </div></div>
         <div class="rodapeForm">
           <div class="msg" id="msgForm" role="status"></div>
-          <button class="btn primario" id="btnSalvar" type="submit">Publicar</button>
+          <div class="acoesSalvar">
+            <button class="btn" id="btnLiberarForm" type="button" aria-haspopup="dialog" hidden>Liberar TVs</button>
+            <button class="btn primario" id="btnSalvar" type="submit">Publicar</button>
+          </div>
         </div>
       </form>
   </div></dialog>
+  <dialog id="janelaOriginal" aria-labelledby="tituloOriginal">
+    <header><strong id="tituloOriginal">Imagem em 100%</strong>
+      <button type="button" class="btn peq" id="fecharOriginal">Fechar</button>
+    </header>
+    <div id="areaOriginal" tabindex="0" aria-label="Role para conferir a imagem em tamanho original"><img id="fotoOriginal" alt=""></div>
+  </dialog>
 </section>
 </body>
 </html>
