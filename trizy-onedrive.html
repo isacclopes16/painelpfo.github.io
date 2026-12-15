@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'">
+<title>Trizy • Fila de caminhões | Porto Franco</title>
+<link rel="icon" href="simbolo.svg">
+<link rel="stylesheet" href="trizy-onedrive.css?v=1">
+<script defer src="fila-onedrive.js?v=1"></script>
+<script defer src="trizy-local.js?v=1"></script>
+<script defer src="trizy-onedrive.js?v=1"></script>
+</head>
+<body>
+<header id="cabecalho" hidden><div class="topo">
+  <img alt="" src="simbolo.svg"><strong>Porto Franco</strong><span>TVs da unidade</span>
+  <span class="piloto">Leitura local · somente leitura</span>
+</div></header>
+<main>
+  <section id="ajustes" hidden>
+<h1>Trizy · OneDrive</h1><p class="intro">Configure neste computador, no mesmo perfil do navegador das TVs.</p>
+<h2>1. Garanta a sincronização</h2><p>No Explorador, abra TRIZY_AUTO e marque a pasta DADOS como Sempre manter neste dispositivo.</p>
+<h2>2. Autorize somente os CSVs</h2><p>Selecione TRIZY_AGENDAMENTOS.csv e, se disponível, TRIZY_STATUS_REAL.csv com Ctrl. O painel solicita apenas leitura, sem enviar os arquivos ou os totais para outro serviço.</p>
+<button id="localEscolher" class="principal">Selecionar CSVs do OneDrive</button>
+<button id="localAutorizar" class="sec" hidden>Restaurar permissão de leitura</button>
+<button id="localRemover" class="link" hidden>Desvincular arquivos</button>
+<div id="estado" role="status"><span id="localEstado">Nenhum arquivo autorizado.</span></div>
+<p id="erro" role="alert" hidden></p><p id="localAjuda">Após a primeira leitura válida, o conteúdo Trizy nas TVs deste perfil usa a mesma base. O robô continua no PC original.</p>
+<p>O navegador pode pedir autorização novamente após reiniciar ou se o OneDrive substituir um arquivo. Nesse caso, volte aqui e restaure a permissão ou selecione novamente os dois arquivos.</p>
+<a href="trizy.html?rede=1">Conexão anterior entre PCs (opcional)</a>
+</section>
+  <div id="direita">
+    <div id="ferramentas" hidden><strong id="legenda">Leitura local · OneDrive</strong>
+      <button class="sec" id="telaCheia">Tela cheia</button>
+    </div>
+    <section id="visor" aria-label="Indicadores da fila">
+      <div class="quadro">
+        <div class="barra">
+          <div class="identidade"><svg viewBox="0 0 40 27" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6h21v14h-9m-8 0H3m21 0h3m8 0h2v-6l-5-5h-8M2 11h11M5 15h5"/><circle cx="11" cy="21" r="3.5"/><circle cx="31" cy="21" r="3.5"/></svg>Trizy<span>Porto Franco</span></div>
+          <div class="coleta" id="hora"></div>
+        </div>
+        <div id="espera" hidden><h2 id="esperaTitulo">Aguardando o robô</h2><p id="motivo"></p></div>
+        <div id="numeros" hidden>
+          <div class="resumo-kpis">
+            <div class="kpi"><span id="nomeTotal">Caminhões na fila</span><strong id="total">—</strong><small id="notaTotal"></small></div>
+            <div class="kpi"><span>Agendamentos ativos</span><strong id="ativas">—</strong><small>Nas etapas monitoradas</small></div>
+            <div class="kpi alerta-kpi"><span>Falhas de integração</span><strong id="falhasTotal">—</strong><small>Fora do total da fila</small></div>
+            <div class="kpi atencao-kpi"><span>Pendências de leitura</span><strong id="pendentesTotal">—</strong><small>Conferir no robô</small></div>
+          </div>
+          <div class="secao-titulo"><h2>Operação agora</h2><span>Agendamentos por etapa</span></div>
+          <div class="etapas">
+            <article><span>01 · Pátio / posto</span><b>—</b><progress max="1" value="0"></progress><p>Aguardando chamada</p></article>
+            <article><span>02 · Chamado</span><b>—</b><progress max="1" value="0"></progress><p>Aguardando entrada</p></article>
+            <article><span>03 · Unidade</span><b>—</b><progress max="1" value="0"></progress><p>Aguardando pesagem</p></article>
+            <article><span>04 · Operação</span><b>—</b><progress max="1" value="0"></progress><p>Após pesagem de entrada</p></article>
+            <article><span>05 · Liberação</span><b>—</b><progress max="1" value="0"></progress><p>Após pesagem de saída</p></article>
+          </div>
+          <div class="produto-box"><h2>Fila agora por produto</h2><p id="semProdutos">Aguardando coluna de produto no CSV.</p>
+          <table id="produtosTabela" hidden><thead><tr><th>Produto</th><th>Pátio</th><th>Chamado</th><th>Unidade</th><th>Operação</th><th>Liberação</th><th>Total</th></tr></thead><tbody id="produtosLinhas"></tbody></table></div>
+        </div>
+        <footer><span id="saude"></span><span id="nota"></span></footer>
+      </div>
+    </section>
+    <div id="como" hidden>
+      <h2>Como conferir os números</h2>
+      <p>O total conta placas distintas. As etapas contam agendamentos com chegada ou movimentação. Agendados sem chegada, finalizados, cancelados e falhas de integração ficam fora da fila.</p>
+      <p>Valide o resultado com <b>Fila por Setor</b> no horário da última coleta. A prévia sinaliza dados com mais de 35 minutos e problemas de leitura.</p>
+    </div>
+  </div>
+</main>
+</body>
+</html>

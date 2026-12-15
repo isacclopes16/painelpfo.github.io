@@ -94,3 +94,6 @@ A configuração de modo usa uma composição sem telas de destino na tabela de 
 - Rode `node --test tests/*.test.js` para conferir as regras locais.
 
 Para liberar um administrador, use uma conta confirmada do Supabase Auth e a lista de administradores mantida no banco. Nunca coloque senhas, links privados ou chaves de serviço neste repositório.
+
+### Trizy · modo OneDrive local
+No PC das TVs, fixe DADOS no OneDrive e abra `trizy-onedrive.html` no perfil de exibição. Selecione somente os dois CSVs autorizados. A página usa CSP sem conexões de rede e salva apenas referências de leitura no IndexedDB, nunca CSVs ou credenciais. O conteúdo Trizy existente passa a abrir a leitura local neste perfil; sem configuração, continua usando o pareamento anterior. A cada 10 s consulta alterações, sem confundir a frequência de leitura com a coleta do robô a cada 20 min. Se a permissão expirar ou o OneDrive substituir um arquivo, restaure a autorização ou selecione de novo. Valide a política de TI para conceder leitura ao endereço do painel e teste em hardware real.
