@@ -1,4 +1,4 @@
-const test=require("node:test"),assert=require("node:assert/strict");require("../fila-onedrive.js");require("../trizy-local.js");
+const test=require("node:test"),assert=require("node:assert/strict");require("../fila-gestao.js");require("../trizy-local.js");
 const csv="Data_Janela;Agendamento_ID;Placa;Status_ID;Status_Texto;Evento_Atual;Data_Finalizacao;Agendamento_Integracao;DataHora_Coleta\n15/12/2026;1;AAA1234;2;Chegada;Chegada;;0;15/12/2026 10:20:02";
 const h=(name="TRIZY_AGENDAMENTOS.csv",permission="granted")=>({kind:"file",name,queryPermission:async()=>permission,getFile:async()=>({name,lastModified:1000,size:csv.length,text:async()=>csv})});
 test("leitura local válida e sem recálculo quando não mudou",async()=>{const r=await TrizyLocal.ler([h()], "",10000);assert.equal(r.resumo.caminhoes,1);assert.ok((await TrizyLocal.ler([h()],r.versao,10000)).igual);});

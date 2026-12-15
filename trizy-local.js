@@ -19,7 +19,7 @@ async function ler(handles,anterior="",agora=Date.now()){
  if(fs.some(f=>agora-f.lastModified>=0&&agora-f.lastModified<2500))throw Error("OneDrive está sincronizando. Aguardando o arquivo estabilizar.");
  const textos=await Promise.all(fs.map(f=>f.text()));
  const porNome=Object.fromEntries(h.map((x,i)=>[x.name.toUpperCase(),textos[i]]));
- const resumo=root.FilaPFO.calcularLocal(porNome[A],porNome[S],porNome[M]);
+ const resumo=root.FilaGestao.calcular(porNome[A],porNome[S],porNome[M]);
  if(versao!==marca(await pegar()))throw Error("O arquivo mudou durante a leitura. Tentaremos novamente.");
  return {resumo,versao,igual:false};
 }

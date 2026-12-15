@@ -7,11 +7,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'">
 <title>Trizy • Fila de caminhões | Porto Franco</title>
 <link rel="icon" href="simbolo.svg">
-<link rel="stylesheet" href="trizy-onedrive.css?v=4">
-<script defer src="fila-onedrive.js?v=4"></script>
-<script defer src="trizy-local.js?v=2"></script>
-<script defer src="trizy-fonte.js?v=2"></script>
-<script defer src="trizy-onedrive.js?v=4"></script>
+<link rel="stylesheet" href="trizy-onedrive.css?v=5">
+<script defer src="fila-gestao.js?v=1"></script>
+<script defer src="trizy-local.js?v=3"></script>
+<script defer src="trizy-fonte.js?v=3"></script>
+<script defer src="trizy-onedrive.js?v=5"></script>
 </head>
 <body>
 <header id="cabecalho" hidden><div class="topo">
@@ -43,33 +43,32 @@
         </div>
         <div id="espera" hidden><h2 id="esperaTitulo">Aguardando o robô</h2><p id="motivo"></p></div>
         <div id="numeros" hidden>
-          <div class="resumo-kpis">
-            <div class="kpi"><span id="nomeTotal">Caminhões na fila</span><strong id="total">—</strong><small id="notaTotal"></small></div>
-            <div class="kpi"><span>Na operação agora</span><strong id="ativas">—</strong><small id="ativaNota">Inclui aguardando janela</small></div><div class="kpi"><span>Fila média · saídas hoje</span><strong id="filaMedia">—</strong><small id="filaAmostra">Meta: 10h00</small></div><div class="kpi"><span>Dentro da meta · hoje</span><strong id="filaMeta">—</strong><small>Saídas com horários válidos</small></div><div class="kpi"><span>Espera média · ativos</span><strong id="esperaMedia">—</strong><small id="esperaAmostra">Última coleta</small></div>
-            <div class="kpi alerta-kpi"><span>Falhas de integração</span><strong id="falhasTotal">—</strong><small>Veículos na fila atual</small></div>
-            <div class="kpi atencao-kpi"><span>Abertos antigos</span><strong id="pendentesTotal">—</strong><small id="pendenciaNota">3 dias ou mais · fora da fila</small></div>
-          </div>
-          <div class="secao-titulo"><h2>Operação agora</h2><span>Agendamentos por etapa</span></div>
-          <div class="etapas">
-<article><span>Aguardando janela</span><b>—</b><progress max="1" value="0"></progress><p>Não conta tempo de fila</p><small class="fase-media">—</small></article>
-<article><span>No pátio</span><b>—</b><progress max="1" value="0"></progress><p>Aguardando chamada</p><small class="fase-media">—</small></article>
-<article><span>Chamado</span><b>—</b><progress max="1" value="0"></progress><p>Aguardando entrada</p><small class="fase-media">—</small></article>
-<article><span>Na unidade</span><b>—</b><progress max="1" value="0"></progress><p>Antes da pesagem</p><small class="fase-media">—</small></article>
-<article><span>Na balança</span><b>—</b><progress max="1" value="0"></progress><p>Pesagem / operação</p><small class="fase-media">—</small></article>
-<article><span>Nota liberada</span><b>—</b><progress max="1" value="0"></progress><p>Aguardando saída</p><small class="fase-media">—</small></article>
-          </div>
-          <div class="analises"><div class="produto-box"><div class="painel-titulo"><h2>Tempo de fila por setor / produto</h2><span>Meta 10h00 · saídas de hoje</span></div>
-          <div id="piorSetor" class="pior-setor">Sem amostra válida para classificar.</div><p id="semProdutos">Coluna de produto não identificada.</p>
-          <table id="produtosTabela" hidden><thead><tr><th>Setor / produto</th><th>Ativos</th><th>Saídas*</th><th>Fila média</th><th>Na meta</th><th>Maior espera</th></tr></thead><tbody id="produtosLinhas"></tbody></table><p class="micro">* Somente saídas com horários válidos. Ativos incluem aguardando janela.</p>
-          <h2>Tempo médio por etapa e setor</h2><table id="setoresEtapas" hidden><thead><tr><th>Setor / produto</th><th>Pátio</th><th>Chamada</th><th>Entrada</th><th>Operação</th><th>Liberação</th></tr></thead><tbody id="setoresLinhas"></tbody></table><p class="micro">Intervalos confirmados; ausência de horário = —. Não atribui culpa ao setor.</p></div>
-          <div class="tempo-box"><div class="painel-titulo"><h2>Tempo de fila por etapa</h2><span>Saídas válidas</span></div><div id="temposEtapa"></div><h2>Tendência · saídas por hora</h2><div id="tendencia" aria-label="Fila média por hora da saída"></div><p id="qualidadeTempo" class="micro"></p></div></div>
+          <section class="executivo-kpis">
+            <div class="exec-kpi" id="kpiMedia"><span>Fila média · hoje</span><strong id="filaMedia">—</strong><small id="filaAmostra"></small></div>
+            <div class="exec-kpi" id="kpiMeta"><span>Dentro da meta</span><strong id="filaMeta">—</strong><small>Meta de fila: 10h00</small></div>
+            <div class="exec-kpi"><span>Na operação</span><strong id="ativas">—</strong><small id="ativaNota"></small></div>
+            <div class="exec-kpi" id="kpiExcesso"><span>Ativos acima de 10h</span><strong id="excesso">—</strong><small id="excessoNota"></small></div>
+            <div class="exec-kpi"><span>Saídas hoje</span><strong id="saidas">—</strong><small id="saidasNota"></small></div>
+            <div class="exec-kpi" id="kpiFalha"><span>Falha de integração</span><strong id="falhasTotal">—</strong><small>Na operação atual</small></div>
+          </section>
+          <section id="alertaGestao" class="alerta-gestao"><b id="alertaTitulo"></b><span id="alertaTexto"></span></section>
+          <section class="exec-fases" id="fases"></section>
+          <section class="exec-main">
+            <div class="exec-setores"><div class="exec-heading"><h2>Desempenho por setor / produto</h2><span>Meta ≤ 10h · média das saídas de hoje</span></div><div id="setoresGrade" class="setores-grade"></div></div>
+            <aside class="exec-analise"><div class="exec-heading"><h2>Onde está o tempo?</h2><span>Saídas válidas do dia</span></div>
+              <div class="split-geral" id="splitGeral"></div>
+              <div class="exec-heading"><h2>Prioridades agora</h2><span>Ativos acima da meta</span></div><div id="prioridades" class="prioridades"></div>
+              <div id="eventosDetalhe" class="exec-eventos"></div>
+              <div class="exec-qualidade" id="qualidadeTempo"></div>
+            </aside>
+          </section>
         </div>
         <footer><span id="saude"></span><span id="nota"></span></footer>
       </div>
     </section>
     <div id="como" hidden>
       <h2>Como conferir os números</h2>
-      <p>O total conta placas distintas. As etapas contam agendamentos com chegada ou movimentação. Agendados sem chegada, finalizados, cancelados e abertos de três dias ou mais ficam fora da fila atual. Falhas de integração continuam na operação, mas são excluídas da média das saídas.</p>
+      <p>O quadro conta agendamentos ativos e separa os veículos aguardando janela. O tempo médio usa saídas reais, não a data de finalização genérica. Falhas e horários ausentes são informados separadamente. Pátio e pós-pátio usam os horários de saída do pátio e terminal; eventos internos exigem registro específico.</p>
       <p>Valide o resultado com <b>Fila por Setor</b> no horário da última coleta. A prévia sinaliza dados com mais de 35 minutos e problemas de leitura.</p>
     </div>
   </div>
