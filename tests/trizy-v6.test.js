@@ -1,0 +1,5 @@
+const test=require("node:test"),assert=require("node:assert/strict");require("../fila.js");
+const header="Data_Janela;Agendamento_ID;Placa;Status_ID;Status_Texto;Evento_Atual;Data_Finalizacao;Agendamento_Integracao;DataHora_Coleta;Produto_Nome";
+const line=(id,e,p)=>["15/12/2026",id,"AAA1234",2,e,e,"",0,"15/12/2026 10:20:02",p].join(";");
+test("agrega categoria fixa sem transmitir texto livre",()=>{const r=FilaPFO.calcular([header,line(1,"Chegada","Farelo granel"),line(2,"Chamado","CLIENTE PRIVADO"),line(3,"Pesagem de entrada","Óleo envasado")].join("\n"));assert.deepEqual(r.etapas,[1,1,0,1,0]);assert.equal(r.produtos[1][0],1);assert.equal(r.produtos[7][1],1);assert.equal(r.produtos[3][3],1);assert.ok(FilaPFO.valido(r));assert.ok(!JSON.stringify(r).includes("CLIENTE"));assert.ok(!FilaPFO.valido({...r,produtos:r.produtos.map((p,i)=>i===1?[2,0,0,0,0]:p)}));assert.ok(!FilaPFO.valido({...r,placa:"AAA1234"}));});
+test("compatibilidade com CSV sem coluna de produto",()=>{const r=FilaPFO.calcular([header.replace(";Produto_Nome",""),line(1,"Chegada","").slice(0,-1)].join("\n"));assert.equal(r.produtos,undefined);assert.ok(FilaPFO.valido(r));});

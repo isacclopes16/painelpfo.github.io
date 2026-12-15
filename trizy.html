@@ -7,23 +7,23 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src wss://xcmcsohnzssgvlcbbnni.supabase.co https://xcmcsohnzssgvlcbbnni.supabase.co">
 <title>Trizy • Fila de caminhões | Porto Franco</title>
 <link rel="icon" href="simbolo.svg">
-<link rel="stylesheet" href="trizy.css?v=3">
+<link rel="stylesheet" href="trizy.css?v=6">
 <script defer src="config.js"></script>
 <script defer src="vendor/supabase-2.120.1.js"></script>
 <script defer src="painel.js?v=3"></script>
-<script defer src="fila.js?v=3"></script>
+<script defer src="fila.js?v=6"></script>
 <script defer src="ligacao.js?v=3"></script>
-<script defer src="trizy.js?v=3"></script>
+<script defer src="trizy.js?v=6"></script>
 </head>
 <body>
 <header id="cabecalho" hidden><div class="topo">
   <img alt="" src="simbolo.svg"><strong>Porto Franco</strong><span>TVs da unidade</span>
-  <span class="piloto">Teste de conexão</span>
+  <span class="piloto">Configuração da conexão</span>
 </div></header>
 <main>
   <section id="ajustes" hidden>
     <h1>Fila da Trizy</h1>
-    <p class="intro">Abra esta página nos dois computadores e escolha a função de cada um.</p>
+    <p class="intro">1. Inicie no PC do robô. 2. Copie a chave para o PC das TVs. 3. Selecione os CSVs no robô. Deixe o robô conectado.</p>
     <nav aria-label="Função deste computador">
       <button id="origem" aria-pressed="true">PC do robô</button>
       <button id="destino" aria-pressed="false">PC das TVs</button>
@@ -73,18 +73,22 @@
         </div>
         <div id="espera" hidden><h2 id="esperaTitulo">Aguardando o robô</h2><p id="motivo"></p></div>
         <div id="numeros" hidden>
-          <div class="destaque">
-            <strong id="total">—</strong>
-            <div><h2 id="nomeTotal">Caminhões na fila</h2><p id="notaTotal"></p></div>
+          <div class="resumo-kpis">
+            <div class="kpi"><span id="nomeTotal">Caminhões na fila</span><strong id="total">—</strong><small id="notaTotal"></small></div>
+            <div class="kpi"><span>Agendamentos ativos</span><strong id="ativas">—</strong><small>Nas etapas monitoradas</small></div>
+            <div class="kpi alerta-kpi"><span>Falhas de integração</span><strong id="falhasTotal">—</strong><small>Fora do total da fila</small></div>
+            <div class="kpi atencao-kpi"><span>Pendências de leitura</span><strong id="pendentesTotal">—</strong><small>Conferir no robô</small></div>
           </div>
+          <div class="secao-titulo"><h2>Operação agora</h2><span>Agendamentos por etapa</span></div>
           <div class="etapas">
-            <article class="geral"><span>Fila total</span><b id="ativas"></b><p>Agendamentos</p></article>
-            <article><span>01</span><b></b><p>No posto</p></article>
-            <article><span>02</span><b></b><p>Chamados</p></article>
-            <article><span>03</span><b></b><p>Aguardando<br>pesagem</p></article>
-            <article><span>04</span><b></b><p>Em operação</p></article>
-            <article><span>05</span><b></b><p>Aguardando<br>faturamento</p></article>
+            <article><span>01 · Pátio / posto</span><b>—</b><progress max="1" value="0"></progress><p>Aguardando chamada</p></article>
+            <article><span>02 · Chamado</span><b>—</b><progress max="1" value="0"></progress><p>Aguardando entrada</p></article>
+            <article><span>03 · Unidade</span><b>—</b><progress max="1" value="0"></progress><p>Aguardando pesagem</p></article>
+            <article><span>04 · Operação</span><b>—</b><progress max="1" value="0"></progress><p>Após pesagem de entrada</p></article>
+            <article><span>05 · Liberação</span><b>—</b><progress max="1" value="0"></progress><p>Após pesagem de saída</p></article>
           </div>
+          <div class="produto-box"><h2>Fila agora por produto</h2><p id="semProdutos">Aguardando coluna de produto no CSV.</p>
+          <table id="produtosTabela" hidden><thead><tr><th>Produto</th><th>Pátio</th><th>Chamado</th><th>Unidade</th><th>Operação</th><th>Liberação</th><th>Total</th></tr></thead><tbody id="produtosLinhas"></tbody></table></div>
         </div>
         <footer><span id="saude"></span><span id="nota"></span></footer>
       </div>

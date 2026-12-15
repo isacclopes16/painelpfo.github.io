@@ -21,7 +21,7 @@
   let origem=!tv, ativo=false, conectado=false, rede, numero=0, conexao="";
   let resumo=null, falha=false, arquivos=null, versao="", manual=false, lendo=false, aguardando=false;
   let instrucao="", ultimoRecebido=0;
-  const exemplo={quando:Date.now(),caminhoes:37,etapas:[7,4,6,15,5],falhas:0,semPlaca:0,pendentes:0};
+  const exemplo={quando:Date.now(),caminhoes:37,etapas:[7,4,6,15,5],falhas:3,semPlaca:0,pendentes:2,produtos:[[1,0,1,2,0],[3,2,2,6,2],[1,0,1,2,1],[2,2,1,3,1],[0,0,1,2,1],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]};
   function erro(texto="") {
     $("erro").hidden=!texto;
     $("erro").textContent=texto;
@@ -55,7 +55,19 @@
     $("notaTotal").textContent=(total===1?"1 agendamento ativo":total+" agendamentos ativos")+
       (r.semPlaca?"  ·  "+r.semPlaca+" sem placa válida":"");
     $("ativas").textContent=total;
-    document.querySelectorAll("article:not(.geral) b").forEach((b,i)=>b.textContent=r.etapas[i]);
+    $("falhasTotal").textContent=r.falhas;$("pendentesTotal").textContent=r.pendentes;
+    document.querySelectorAll(".etapas article").forEach((el,i)=>{
+      el.querySelector("b").textContent=r.etapas[i];const p=el.querySelector("progress");p.max=Math.max(1,total);p.value=r.etapas[i];
+    });
+    const tem=Array.isArray(r.produtos);
+    $("produtosTabela").hidden=!tem;$("semProdutos").hidden=tem;
+    const tbody=$("produtosLinhas");tbody.replaceChildren();
+    if(tem)r.produtos.forEach((p,i)=>{
+      const soma=p.reduce((a,b)=>a+b,0);if(!soma)return;
+      const tr=document.createElement("tr");[FilaPFO.produtos[i],...p,soma].forEach((v,j)=>{const td=document.createElement(j===0?"th":"td");td.textContent=String(v);tr.append(td);});tbody.append(tr);
+    });
+    if(tem&&!total){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.textContent="Nenhum agendamento ativo.";tr.append(td);tbody.append(tr);}
+    $("semProdutos").textContent="O arquivo atual não possui uma coluna de produto reconhecida. Os totais por etapa continuam disponíveis.";
     $("saude").textContent=amostra?"Exemplo · dados fictícios":desconectado?"Sem conexão · última leitura":
       falha?"Erro no CSV · última leitura":futuro?"Confira o relógio dos PCs":atraso?"Coleta atrasada":
       manual?"Leitura manual":r.pendentes?"Fila parcial":origem?"Leitura local":"Recebido do robô";

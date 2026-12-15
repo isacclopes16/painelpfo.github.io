@@ -98,3 +98,7 @@ Para liberar um administrador, use uma conta confirmada do Supabase Auth e a lis
 ## V6 — homologação
 
 A prévia passa a usar a resolução real de cada bloco. CIPA em três telas de 1080 × 1920 tem panorama de 3240 × 1920. O ajuste de mídia (encaixe, zoom, posição) é persistido no layout. Para PI Vision/Power BI, teste o iframe e ajuste a escala; desmarque a opção de arrastar para interagir. O painel não pode acionar automaticamente controles internos de outros domínios ou substituir a autenticação corporativa.
+
+### Trizy V6 — painel operacional
+
+O visual claro usa os totais existentes de cinco etapas, falhas de integração e pendências. Quando o cabeçalho do CSV contém uma coluna reconhecida de produto, calcula a matriz de agendamentos por produto e etapa. Somente oito categorias fixas e contagens inteiras são transmitidas; nenhum texto original do CSV, placas, clientes ou credenciais. Se a coluna não existir, o quadro informa indisponibilidade. O painel não calcula tempos de fila, agendamentos do dia ou eventos individuais sem validar os respectivos arquivos e regras operacionais. O CSV é consultado a cada 10 segundos enquanto a aba do robô estiver ativa; a frequência real de coleta depende do robô (20 minutos). Atualize ambos os computadores para V6 para receber a matriz opcional.
