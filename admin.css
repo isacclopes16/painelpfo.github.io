@@ -356,3 +356,32 @@ button:focus-visible,a:focus-visible,.tipos label:focus-within,.archivo:focus-vi
   .acesso-bloco{gap:10px}
   #orientacao{font-size:11px}
 }
+
+/* Identidade da unidade */
+:root{--navy:#17295f;--borda:#dce3ee;--verde:#126542;--verde2:#329759;--texto:#15274f;--cinza:#536581;--fundo:#f3f6fa}
+.assinatura img{width:3.3em;display:block}
+.topo{padding-block:7px;flex-wrap:wrap;border-bottom:3px solid #96cd38}
+.topo .dir,.topo .assinatura{min-width:0}
+.topo .dir span{max-width:27vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.navegacao{display:flex;align-items:stretch;gap:20px;flex-wrap:wrap}
+.topo .navegacao a{color:#ebf1ff;padding:11px 1px;border-bottom:3px solid transparent;font-size:14px;font-weight:500}
+.topo .navegacao a:is(:hover,[aria-current]){border-color:#a7dc45;color:#fff;text-decoration:none}
+.paisagem,.fundoAdm{background:#182964;isolation:isolate;overflow:hidden}
+.paisagem:before,.paisagem:after{content:"";position:absolute;z-index:-1;border-radius:55% 0;transform:skewX(-16deg);width:90%;height:47%;right:-25%;bottom:-19%;background:linear-gradient(120deg,#a5d532,#1fab5c)}
+.paisagem:before{right:-12%;bottom:-7%;background:#284583;box-shadow:-80px -50px 0 #203774}
+.paisagem .assinatura img{width:4.6em}
+.paisagem .linhaTit{color:#b5e457}
+.paisagem{gap:clamp(60px,17vh,180px);padding-bottom:180px}
+#tipoLogin{margin-bottom:22px;background:#eef2f8;padding:4px;border-radius:11px}
+#tipoLogin button{border:0;background:transparent;color:#384867;cursor:pointer;font-weight:600;padding:11px}
+#tipoLogin button.sel{background:white;color:#182964;box-shadow:0 1px 4px #12295a29}
+#formLogin p{margin-bottom:18px}
+#formLogin,.acesso{min-width:0}
+@media(max-width:860px){
+.topo .navegacao{order:3;width:100%;gap:17px}
+.topo .dir span{max-width:33vw}
+.paisagem{padding:18px 7% 32px;gap:16px}
+.paisagem .assinatura img{width:3.2em}
+.paisagem:before,.paisagem:after{width:50%}
+}
+@media(max-width:480px){.topo .dir span{display:none}.topo .navegacao a{font-size:13px}.topo .navegacao{gap:13px}}

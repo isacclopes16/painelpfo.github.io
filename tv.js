@@ -18,6 +18,7 @@ let direto=false, testePrevia=0, ultimoSinal=0;
 let recebida=false, falhas=0, ultimaData="", ultimaLista=[], ultimaHora=0, identificando=false;
 let chavePendente=chaveInicial;
 let receptor=null;
+const avisos=AvisosTV.player(cfg,codigo,previa);
 const texto = (tag,classe,valor) => {
   const n=document.createElement(tag); n.className=classe; n.textContent=valor; return n;
 };
@@ -79,6 +80,7 @@ async function conteudo(b,dados) {
   }));
 }
 function limpar() {
+  avisos.limpar();
   receptor?.encerrar();
   $("telas").replaceChildren(); $("painel").replaceChildren();
   $("teste").hidden=$("painel").hidden=true;
@@ -126,6 +128,7 @@ async function sincronizar() {
       nova=await requisicao("rpc/tv_versao"+(ref?"?p_bloco="+encodeURIComponent(ref):""));
     }
     const assinatura=[ref,numero,nova,formatoDia.format(Date.now())].join("/");
+    const forcarAvisos=!bloco||assinatura!==versao||!!adiantada;
     if (!bloco || assinatura!==versao || adiantada || Date.now()-ultimaHora>300000) {
       let b=ref===refAnterior && adiantada ? await adiantada : null;
       if (!b) b=await buscar(ref);
@@ -147,6 +150,7 @@ async function sincronizar() {
       versao=adiantada && assinatura!==versao ? "" : assinatura;
       ultimaHora=Date.now(); recebida=true;
     }
+    avisos.ler(bloco,forcarAvisos);
     $("teste").hidden=!(identificando || (previa && testePrevia>Date.now()));
     $("entrada").hidden=true; document.body.classList.add("reproduzindo");
     online(true);
@@ -258,7 +262,7 @@ class Zona {
     this.camadas=el.firstChild; this.mini=el.children[1]; this.barra=el.children[2];
     if (n) {
       this.vazio=document.createElement("div"); this.vazio.className="relogio fundo"; this.vazio.hidden=true;
-      this.vazio.innerHTML='<div class="marca"><img src="simbolo.svg" alt="">ADM <span>Porto Franco</span></div><div class="hora"></div><div class="data"></div><div class="pos"></div>';
+      this.vazio.innerHTML='<div class="marca"><img src="marca/adm-branco.webp" alt="ADM"> <span>Porto Franco</span></div><div class="hora"></div><div class="data"></div><div class="pos"></div>';
       el.prepend(this.vazio);
     }
   }
@@ -342,6 +346,9 @@ function tique() {
   const p=PFO.plano(bloco,ultimaLista,agora);
   $("teste").hidden=!(identificando || (previa && testePrevia>agora));
   $("painel").hidden=!p.conjunto;
+  avisos.exibir(bloco,pos,zonas,agora,hoje,n=>ultimaLista.some(i=>
+    i.parede?["auto","panorama"].includes(bloco.modo_exibicao):
+    bloco.modo_exibicao!=="panorama"&&i.telas?.includes(bloco.modo_exibicao==="espelho"?1:n)));
   if (p.conjunto) {
     zonas.forEach(z=>z.ocultar()); pano.exibir(p.conjunto,agora);
   } else {

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Comunicação interna • ADM Porto Franco</title>
+<link rel="icon" href="marca/adm-azul.webp"><link rel="stylesheet" href="admin.css?v=9"><link rel="stylesheet" href="portal.css?v=9">
+<script defer src="vendor/supabase-2.120.1.js"></script><script defer src="config.js"></script><script defer src="painel.js?v=3"></script><script defer src="portal.js?v=9"></script>
+</head><body>
+<header class="topo">
+<div class="assinatura"><img src="marca/adm-branco.webp" alt="ADM"><span>Porto Franco</span></div>
+<nav class="navegacao" hidden id="nav"><a href="admin.html?v=9">Programação</a><a id="navAvisos" href="#avisos">Comunicados</a><a id="navGestores" href="#gestores">Gestores</a></nav>
+<div class="dir"><span id="identidade"></span><button id="sair" class="btn peq">Sair</button></div>
+</header>
+<main class="conteudo">
+<div id="retorno" role="status">Verificando seu acesso…</div>
+<form id="troca" class="painel" hidden>
+<img src="marca/adm-azul.webp" alt="ADM" width="88">
+<div class="linhaTit">Primeiro acesso</div><h1>Crie sua senha</h1><p>Escolha uma senha diferente da inicial, com pelo menos 12 caracteres.</p>
+<label for="nova">Nova senha</label><input id="nova" type="password" minlength="12" maxlength="72" autocomplete="new-password" required>
+<label for="confirmar">Repita a nova senha</label><input id="confirmar" type="password" autocomplete="new-password" required>
+<button class="btn primario">Salvar e entrar</button>
+</form>
+<div hidden id="corpo">
+<div class="titulobar"><div><div class="linhaTit" id="sub"></div><h1 id="tituloPortal"></h1></div><button id="atualizar" class="btn">Atualizar TVs</button></div>
+<section id="gestores" hidden>
+<div class="dupla">
+<form id="cad" class="painel">
+<h2 id="tituloCad">Novo gestor</h2>
+<label for="nomePessoa">Nome completo</label><input type="text" required maxlength="50" id="nomePessoa" autocomplete="off">
+<label for="mail">E-mail de acesso</label><input id="mail" type="email" maxlength="254" required autocomplete="off">
+<div id="senhaBox"><label for="inicial">Senha inicial</label><div class="chave"><input type="password" id="inicial" required minlength="12" maxlength="72" autocomplete="new-password"><button type="button" class="btn" id="mostrar">Mostrar</button><button type="button" class="btn" id="gerar">Gerar</button></div>
+<p class="ajuda">Mínimo de 12 caracteres. Anote antes de salvar. A pessoa trocará a senha ao entrar.</p></div>
+<div class="par"><div><label for="papel">Perfil</label><select id="papel"><option value="gestor">Gestor de área</option><option value="rh">RH</option></select></div><div><label for="area">Área</label><input id="area" type="text" required maxlength="70" placeholder="Ex. Envase"></div></div>
+<div id="acessoTvs"><h3>TVs permitidas</h3><div id="permissoes"></div></div>
+<div class="rod"><button type="button" class="btn" id="cancelar" hidden>Cancelar</button><button id="salvar" class="btn primario">Cadastrar gestor</button></div>
+</form>
+<div><section class="painel"><h2>Pessoas cadastradas <span class="qtd" id="nPessoas"></span></h2><div id="pessoas"></div></section>
+<section class="painel orienta"><h3>Como entregar o acesso</h3><p>Envie o link com o e-mail cadastrado. Compartilhe a senha inicial por outro canal. O painel não envia e-mails.</p><button class="btn" id="copiar">Copiar link de acesso</button></section></div>
+</div>
+</section>
+<section id="avisos" hidden>
+<form id="envio" class="dupla">
+<div class="painel"><h2>Novo comunicado</h2>
+<label for="assunto">Título</label><input id="assunto" type="text" required maxlength="100" placeholder="Ex. Treinamento de segurança">
+<div class="seg" id="formatos"><button type="button" class="sel" id="arq">Slides ou imagem</button><button type="button" id="txt">Texto</button></div>
+<div id="arquivos">
+<label for="arquivo" class="drop"><b>Selecionar apresentação ou imagem</b><span>PPTX, PDF, PNG, JPG ou WebP · até 50 MB e 60 páginas</span><input type="file" id="arquivo" accept=".pdf,.pptx,.png,.jpg,.jpeg,.webp" multiple></label>
+<p class="ajuda">Use um arquivo por apresentação ou várias imagens em sequência. Para preservar gráficos e fontes do PowerPoint, exporte em PDF. Animações e áudio não são reproduzidos.</p></div>
+<div hidden id="caixaTexto"><label for="mensagem">Mensagem</label><textarea id="mensagem" maxlength="520" rows="5"></textarea></div>
+<div class="visorSlide"><img id="preview" hidden alt="Prévia do comunicado"><span id="aguarde">A prévia aparecerá aqui</span></div>
+<div class="nSlide" hidden id="nSlide"><button type="button" id="antes" class="btn peq">Anterior</button><span id="contagem"></span><button type="button" id="depois" class="btn peq">Próxima</button></div>
+</div>
+<div><section class="painel"><h2>Onde exibir</h2><div id="destinos"></div></section>
+<section class="painel"><h2>Programação</h2>
+<div class="par"><div><label for="inicio">Início</label><input id="inicio" type="date" required></div><div><label for="fim">Último dia</label><input type="date" id="fim" required></div></div>
+<label for="segundos">Segundos por página</label><input type="number" required min="3" max="120" id="segundos" value="10">
+<p id="duracao" class="ajuda"></p><p class="ajuda">O ciclo se repete automaticamente. Nas TVs com indicadores, a programação volta por 60 segundos entre ciclos.</p>
+<div class="rod"><button id="publicar" class="btn primario">Publicar nas TVs</button></div><p role="status" id="progresso"></p></section></div>
+</form>
+<section class="painel historico"><h2 id="rotuloHistorico">Meus comunicados</h2><div id="lista"></div></section>
+</section>
+</div></main>
+</body></html>

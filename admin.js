@@ -100,13 +100,28 @@ $("btnImportar").onclick=async()=>{
 };
 
 /* ---------- LOGIN ---------- */
+let modoGestor;
+function perfilLogin(gestor){
+  modoGestor=gestor;
+  $("admLogin").classList.toggle("sel",!gestor);
+  $("gestorLogin").classList.toggle("sel",gestor);
+  $("senha").value=""; msg($("msgLogin"),"");
+}
+perfilLogin(new URLSearchParams(location.search).has("gestor"));
+$("admLogin").onclick=()=>perfilLogin(false);
+$("gestorLogin").onclick=()=>perfilLogin(true);
 $("formLogin").addEventListener("submit", async e => {
   e.preventDefault();
   $("btnEntrar").disabled = true; msg($("msgLogin"), "Entrando...");
-  const { error } = await sb.auth.signInWithPassword({ email: $("email").value.trim(), password: $("senha").value });
-  $("btnEntrar").disabled = false;
-  if (error) return msg($("msgLogin"),error.status===400?"E-mail ou senha incorretos.":"Confira o acesso à rede e tente de novo.","erro");
-  await entrar();
+  try {
+    const email=$("email").value.trim();
+    const conta=modoGestor?await (await import("./id-login.mjs")).loginTV(email):email;
+    const {error}=await sb.auth.signInWithPassword({email:conta,password:$("senha").value});
+    if(error) return msg($("msgLogin"),error.status===400?"Confira o perfil, o e-mail e a senha.":"Tente novamente em alguns instantes.","erro");
+    $("senha").value="";
+    await entrar();
+  } catch { msg($("msgLogin"),"Falha de conexão. Atualize a página e tente de novo.","erro"); }
+  finally { $("btnEntrar").disabled=false; }
 });
 
 async function entrar() {
@@ -115,10 +130,13 @@ async function entrar() {
   const {data:admin,error}=await sb.rpc("tv_is_admin");
   if(error) return msg($("msgLogin"),"Não foi possível consultar a permissão. Tente novamente.","erro");
   if (!admin) {
+    const perfil=await sb.rpc("tv_perfil_portal");
+    if(perfil.data) return location.replace("publicar.html?v=9");
     await sb.auth.signOut({scope:"local"});
     $("telaLogin").classList.remove("esconde"); $("telaSistema").classList.add("esconde");
     return msg($("msgLogin"), "Seu usuário não tem permissão.", "erro");
   }
+  if(new URLSearchParams(location.search).has("gestao"))return location.replace("publicar.html?v=9#gestores");
   $("usuario").textContent = session.user.email; $("senha").value="";ativarPainel();
   $("telaLogin").classList.add("esconde");
   $("telaSistema").classList.remove("esconde");
@@ -1372,3 +1390,12 @@ addEventListener("resize", () => { if (tipoAtual() === "montado") TVRender.fonte
 mostrarConfig();
 limparForm();
 entrar();
+
+// A prévia usa a sessão do administrador somente na janela de controle.
+addEventListener("message",async e=>{
+  if(e.origin!==location.origin||e.source!==$("previaBloco").contentWindow||
+     e.data?.tipo!=="consultarAvisos"||e.data.ref!==tvCfg.id||$("telaSistema").classList.contains("esconde"))return;
+  const ref=tvCfg.id;
+  const {data}=await sb.functions.invoke("tv-painel",{body:{acao:"previa",bloco:tvCfg.codigo}});
+  if(ref===tvCfg.id&&data?.avisos)e.source.postMessage({tipo:"previaAvisos",ref,avisos:data.avisos},location.origin);
+});

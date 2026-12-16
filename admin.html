@@ -5,28 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Painel de TVs • ADM Porto Franco</title>
-<link rel="icon" href="simbolo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=5">
+<link rel="icon" href="marca/adm-azul.webp" type="image/webp">
+<link rel="stylesheet" href="admin.css?v=9">
 <script defer src="vendor/supabase-2.120.1.js"></script>
 <script defer src="config.js"></script>
 <script defer src="render.js"></script>
 <script defer src="painel.js?v=3"></script>
 <script defer src="acesso.js?v=4"></script>
 <script defer src="imagens.js?v=5"></script>
-<script defer src="admin.js?v=5.4"></script>
+<script defer src="admin.js?v=9"></script>
 <script defer src="acesso-admin.js?v=5"></script>
 </head>
 <body>
 <section id="telaLogin">
   <div class="paisagem">
-    <div class="assinatura"><img src="simbolo.svg" alt="">ADM <span>Porto Franco</span></div>
-    <div><div class="linhaTit">Comunicação da unidade</div><h1>Painel de TVs</h1><p>Controle a programação das telas de Porto Franco.</p></div>
+    <div class="assinatura"><img src="marca/adm-branco.webp" alt="ADM"> <span>Porto Franco</span></div>
+    <div><div class="linhaTit">Comunicação da unidade</div><h1>Painel de TVs</h1><p>Comunicados e indicadores da unidade de Porto Franco.</p></div>
   </div>
   <div class="acesso">
     <form id="formLogin">
-      <div class="linhaTit">Área administrativa</div>
+      <div class="linhaTit">Acesso individual</div>
       <h2>Entrar no painel</h2>
-      <p>Use seu acesso de administrador.</p>
+      <p>Selecione o seu perfil de acesso.</p>
+      <div class="seg" id="tipoLogin"><button type="button" class="sel" id="admLogin">Administrador</button><button type="button" id="gestorLogin">Gestor ou RH</button></div>
       <label for="email">E-mail</label>
       <input type="email" id="email" required autocomplete="username" placeholder="seu@email.com">
       <label for="senha">Senha</label>
@@ -39,7 +40,8 @@
 </section>
 <section id="telaSistema" class="esconde">
   <header class="topo">
-    <div class="assinatura"><img src="simbolo.svg" alt="">ADM <span>Porto Franco</span></div>
+    <div class="assinatura"><img src="marca/adm-branco.webp" alt="ADM"> <span>Porto Franco</span></div>
+    <nav class="navegacao"><a aria-current="page" href="admin.html?v=9">Programação</a><a href="publicar.html?v=9">Comunicados</a><a href="publicar.html?v=9#gestores">Gestores</a></nav>
     <div class="dir"><span id="usuario"></span><button class="btn peq" id="btnSair">Sair</button></div>
   </header>
   <main class="conteudo">

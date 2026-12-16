@@ -69,3 +69,8 @@ iframe{background:white;cursor:auto}
  .previa #titulo{font-size:10vh}
  .previa #dica,.previa #alerta{font-size:6vh}
 }
+.fundo{background:#182964 radial-gradient(ellipse 100% 80% at 102% 122%,#269d52 0%,#98cb33 45%,#284987 45.1% 56%,#203875 56.1% 70%,transparent 70.1%)}
+.marca img{width:3em}
+#boletins{position:fixed;inset:0;display:grid;pointer-events:none;z-index:2}
+#boletins img{display:block;min-height:0;min-width:0;width:100%;height:100%;object-fit:contain;background:#08122b}
+#teste{z-index:4}

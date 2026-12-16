@@ -5,7 +5,7 @@ Site estático em GitHub Pages. O painel administrativo e os reprodutores usam o
 ## Instalação em duas TVs
 
 1. No PC das TVs escolha **Win + P → Estender**. Alinhe os monitores nas configurações de vídeo, com a TV 1 à esquerda. Use a mesma resolução, escala e zoom em ambas.
-2. No perfil do administrador abra [o painel](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=5). Selecione o bloco e a disposição **2 lado a lado** em **Configurar TVs**.
+2. No perfil do administrador abra [o painel](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=9). Selecione o bloco e a disposição **2 lado a lado** em **Configurar TVs**.
 3. Se houver códigos vinculados, copie o link de cada posição. No PC das TVs, abra duas janelas independentes com **Ctrl + N**, mova uma para cada tela e pressione **F11** nas duas. O painel de controle pode ficar em outro perfil ou em outro PC.
 4. Para uma TV nova, abra [Conectar TV](https://isacclopes16.github.io/painelpfo.github.io/), gere o código e selecione-o na posição correta em **Configurar TVs**. Salve um favorito por janela.
 5. Clique em **Testar alinhamento**. O círculo deve se completar na emenda. Se os lados estiverem trocados, use **Inverter TVs**. O teste termina sozinho após cerca de 30 segundos.
@@ -112,3 +112,16 @@ O visor local usa o módulo fila-gestao.js, que reconhece ENVAZADO/ENVASADO, far
 
 ### Build 8 — correção visual Trizy
 A folha de estilos acumulada foi substituída por uma única folha limpa. O visor usa uma área de desenho fixa e aplica escala uniforme calculada sobre o espaço real do iframe; formatos horizontais, verticais e panorâmicos são tratados separadamente. Teste local em Chromium com 9 e 12 cartões, em sete resoluções (14 combinações), incluindo valores longos: nenhum transbordamento dos componentes críticos. Os cálculos e as permissões de arquivo permanecem inalterados. Validação física nas TVs ainda necessária.
+
+## Gestores, RH e apresentações • versão 9
+
+1. Entre em [Administração](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=9) e abra **Gestores**. Preencha nome, e-mail, área, perfil e senha inicial de pelo menos 12 caracteres. Anote a senha antes de salvar.
+2. **Gestor de área** recebe as TVs marcadas. A área é descritiva. **RH** recebe todas as TVs vinculadas, incluindo as próximas. Em cada envio a pessoa marca uma, várias ou todas. Uma TV offline continua disponível se tiver posição válida. Trocar a TV ou movê-la de setor exige revisar as permissões.
+3. Use **Copiar link de acesso** para enviar o [endereço de gestores e RH](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=9&gestor=1). Envie a senha inicial separadamente. O primeiro acesso exige uma senha pessoal. O administrador pode **Editar**, **Redefinir senha** e **Bloquear**. Um bloqueio também suspende a exibição dos comunicados da pessoa.
+4. Em **Comunicados**, escolha texto, PPTX, PDF ou imagens. Confira as páginas com **Anterior** e **Próxima**. O arquivo original fica no computador do autor. A prévia é convertida em páginas estáticas, até 60 páginas e 50 MB. O PowerPoint pode apresentar diferenças de fonte, gráfico e layout. Para conservar o desenho, exporte como PDF. Não há som nem animações.
+5. Selecione as TVs, o período e o tempo por página de 3 a 120 segundos. Confirme os destinos. Uma publicação guarda as TVs escolhidas naquele envio. Em TVs livres os slides se repetem sem intervalo. Se houver programação de fundo, ela reaparece por 60 segundos a cada rodada. O aviso ocupa a tela física selecionada, inclusive em espelho e panorama. Use as duas TVs para evitar cobrir somente parte de um painel panorâmico.
+6. A exibição de comunicados usa os links de dispositivos já pareados com `?t=`. A prévia interna do administrador usa a sessão dele. As janelas genéricas de bloco continuam mostrando os indicadores. Os códigos de pareamento são curtos. Mantenha-os restritos e publique somente material próprio para circulação na unidade, sem dados sensíveis.
+
+A migração aditiva em backend/portal.sql é exclusiva das tabelas novas. A função tv-painel usa a verificação JWT do gateway e valida a sessão de gestão no servidor. Os dados de autorização dependem da conta ativa e das TVs cadastradas. O serviço usa um identificador de login separado dos outros aplicativos. O armazenamento de imagens é privado e criado no primeiro envio. O acesso de leitura das TVs exige o código válido de um aparelho configurado. Uma falha na consulta de comunicados mantém a programação de fundo.
+
+Para conferir a instalação, execute os testes em tests/*.test.js com Node 24 e a consulta de leitura em tests/portal.sql. Para reverter a interface, restaure os arquivos do build 8 e aumente o número de build para as TVs detectarem a atualização. Preserve o banco e o armazenamento para não perder cadastros.
