@@ -2,10 +2,26 @@
 
 Site estático em GitHub Pages. O painel administrativo e os reprodutores usam o projeto Supabase já configurado. Não há etapa de build, dependência de Vercel nem carregamento de scripts de CDN em tempo de execução.
 
+## Mapa e links
+
+Em **Mapa e links** selecione o setor e use **Criar link** apenas quando a TV estiver pronta. Esse botão vincula a posição e a torna disponível para os perfis autorizados. Cada janela abre seu próprio link. As posições são numeradas dentro do setor. Para um setor adicional, use **Configurar TVs → + Novo bloco**.
+
+Use **Ativar parede de 4 TVs** apenas após a montagem das duas TVs superiores do Industrial. Os links das TVs inferiores permanecem e suas posições passam a 3 e 4. Crie os links 1 e 2 na fileira superior. Revalide vídeos panorâmicos do OneDrive pelo botão **Editar** após a mudança da grade. Relatórios protegidos usam **Liberar TVs** separadamente.
+
+## Vídeo pelo OneDrive
+
+1. No PC do responsável, crie a pasta exclusiva **TV-PFO** no OneDrive da ADM. Dê permissão de leitura apenas à conta de exibição e sincronize essa pasta no PC das TVs. Reserve espaço em disco para as cópias e no OneDrive para o original.
+2. No PC das TVs, marque a pasta como **Sempre manter neste dispositivo** e abra [Autorizar vídeos](videos.html) no mesmo perfil do Chrome ou Edge das janelas de exibição. Selecione a pasta e conceda a leitura. Repita se o navegador perder a permissão.
+3. No painel do responsável, selecione o bloco e **Vídeo pelo OneDrive**. Escolha o vídeo, confira a prévia e indique as TVs vinculadas ou um panorama. Defina o período, salve e escolha a pasta TV-PFO sincronizada para gravar a cópia. O navegador não verifica o provedor da pasta. A conclusão da cópia local não confirma o envio pelo OneDrive.
+4. Após a sincronização, use **Verificar arquivos** e **Testar** no PC das TVs. O player usa o arquivo local completo sem conversão, com som desativado e tamanho proporcional. O navegador precisa aceitar o codec. Os comunicados têm prioridade. A parede usa o mesmo relógio no perfil do navegador e tem prioridade sobre vídeos individuais. A prévia administrativa não reproduz arquivos privados do PC das TVs.
+5. Use um título sem dados sensíveis. O título, identificador aleatório e metadados técnicos fazem parte da programação pública. O conteúdo fica na pasta selecionada. Pausar ou remover a programação preserva o arquivo no OneDrive. Limpe cópias antigas manualmente quando não forem mais necessárias.
+
+O administrador autenticado pode usar **Minha senha** para atualizar a senha pessoal. A alteração se aplica também a outros aplicativos que usem a mesma conta de autenticação.
+
 ## Instalação em duas TVs
 
 1. No PC das TVs escolha **Win + P → Estender**. Alinhe os monitores nas configurações de vídeo, com a TV 1 à esquerda. Use a mesma resolução, escala e zoom em ambas.
-2. No perfil do administrador abra [o painel](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=9). Selecione o bloco e a disposição **2 lado a lado** em **Configurar TVs**.
+2. No perfil do administrador abra [o painel](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=10). Selecione o bloco e a disposição **2 lado a lado** em **Configurar TVs**.
 3. Se houver códigos vinculados, copie o link de cada posição. No PC das TVs, abra duas janelas independentes com **Ctrl + N**, mova uma para cada tela e pressione **F11** nas duas. O painel de controle pode ficar em outro perfil ou em outro PC.
 4. Para uma TV nova, abra [Conectar TV](https://isacclopes16.github.io/painelpfo.github.io/), gere o código e selecione-o na posição correta em **Configurar TVs**. Salve um favorito por janela.
 5. Clique em **Testar alinhamento**. O círculo deve se completar na emenda. Se os lados estiverem trocados, use **Inverter TVs**. O teste termina sozinho após cerca de 30 segundos.
@@ -115,9 +131,9 @@ A folha de estilos acumulada foi substituída por uma única folha limpa. O viso
 
 ## Gestores, RH e apresentações • versão 9
 
-1. Entre em [Administração](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=9) e abra **Gestores**. Preencha nome, e-mail, área, perfil e senha inicial de pelo menos 12 caracteres. Anote a senha antes de salvar.
+1. Entre em [Administração](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=10) e abra **Gestores**. Preencha nome, e-mail, área, perfil e senha inicial de pelo menos 12 caracteres. Anote a senha antes de salvar.
 2. **Gestor de área** recebe as TVs marcadas. A área é descritiva. **RH** recebe todas as TVs vinculadas, incluindo as próximas. Em cada envio a pessoa marca uma, várias ou todas. Uma TV offline continua disponível se tiver posição válida. Trocar a TV ou movê-la de setor exige revisar as permissões.
-3. Use **Copiar link de acesso** para enviar o [endereço de gestores e RH](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=9&gestor=1). Envie a senha inicial separadamente. O primeiro acesso exige uma senha pessoal. O administrador pode **Editar**, **Redefinir senha** e **Bloquear**. Um bloqueio também suspende a exibição dos comunicados da pessoa.
+3. Use **Copiar link de acesso** para enviar o [endereço de gestores e RH](https://isacclopes16.github.io/painelpfo.github.io/admin.html?v=10&gestor=1). Envie a senha inicial separadamente. O primeiro acesso exige uma senha pessoal. O administrador pode **Editar**, **Redefinir senha** e **Bloquear**. Um bloqueio também suspende a exibição dos comunicados da pessoa.
 4. Em **Comunicados**, escolha texto, PPTX, PDF ou imagens. Confira as páginas com **Anterior** e **Próxima**. O arquivo original fica no computador do autor. A prévia é convertida em páginas estáticas, até 60 páginas e 50 MB. O PowerPoint pode apresentar diferenças de fonte, gráfico e layout. Para conservar o desenho, exporte como PDF. Não há som nem animações.
 5. Selecione as TVs, o período e o tempo por página de 3 a 120 segundos. Confirme os destinos. Uma publicação guarda as TVs escolhidas naquele envio. Em TVs livres os slides se repetem sem intervalo. Se houver programação de fundo, ela reaparece por 60 segundos a cada rodada. O aviso ocupa a tela física selecionada, inclusive em espelho e panorama. Use as duas TVs para evitar cobrir somente parte de um painel panorâmico.
 6. A exibição de comunicados usa os links de dispositivos já pareados com `?t=`. A prévia interna do administrador usa a sessão dele. As janelas genéricas de bloco continuam mostrando os indicadores. Os códigos de pareamento são curtos. Mantenha-os restritos e publique somente material próprio para circulação na unidade, sem dados sensíveis.

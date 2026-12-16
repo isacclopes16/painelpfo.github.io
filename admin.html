@@ -6,14 +6,16 @@
 <meta name="referrer" content="no-referrer">
 <title>Painel de TVs • ADM Porto Franco</title>
 <link rel="icon" href="marca/adm-azul.webp" type="image/webp">
-<link rel="stylesheet" href="admin.css?v=9">
+<link rel="stylesheet" href="admin.css?v=10">
 <script defer src="vendor/supabase-2.120.1.js"></script>
 <script defer src="config.js"></script>
 <script defer src="render.js"></script>
 <script defer src="painel.js?v=3"></script>
 <script defer src="acesso.js?v=4"></script>
 <script defer src="imagens.js?v=5"></script>
-<script defer src="admin.js?v=9"></script>
+<script defer src="filmes.js?v=10"></script>
+<script defer src="admin.js?v=10"></script>
+<script defer src="gestao-tv.js?v=10"></script>
 <script defer src="acesso-admin.js?v=5"></script>
 </head>
 <body>
@@ -42,7 +44,7 @@
   <header class="topo">
     <div class="assinatura"><img src="marca/adm-branco.webp" alt="ADM"> <span>Porto Franco</span></div>
     <nav class="navegacao"><a aria-current="page" href="admin.html?v=9">Programação</a><a href="publicar.html?v=9">Comunicados</a><a href="publicar.html?v=9#gestores">Gestores</a></nav>
-    <div class="dir"><span id="usuario"></span><button class="btn peq" id="btnSair">Sair</button></div>
+    <div class="dir"><span id="usuario"></span><button class="btn peq" id="senhaPessoal">Minha senha</button><button class="btn peq" id="btnSair">Sair</button></div>
   </header>
   <main class="conteudo">
     <div class="titulobar">
@@ -50,6 +52,7 @@
       <div class="linha-inline">
         <span id="canal" class="estado">Conectando…</span>
         <select id="selBloco" aria-label="Bloco de TVs"></select>
+        <button class="btn" id="btnMapa">Mapa e links</button>
         <button class="btn" id="btnAjustes" aria-controls="ajustes" aria-expanded="false">Configurar TVs</button>
       </div>
     </div>
@@ -124,7 +127,7 @@
     <div class="msg" id="msgControle" role="status"></div>
           <!-- LISTA -->
       <div class="painel">
-        <h2>Programação <span class="linha-inline"><button class="btn peq" id="btnAtualizar" type="button">Atualizar</button><button class="btn primario" id="btnNovo" type="button">+ Novo conteúdo</button></span></h2>
+        <h2>Programação <span class="linha-inline"><button class="btn peq" id="btnAtualizar" type="button">Atualizar</button><button hidden class="btn" type="button" id="btnFilme">Vídeo pelo OneDrive</button><button class="btn primario" id="btnNovo" type="button">+ Novo conteúdo</button></span></h2>
         <div class="filtros" id="filtros">
           <button data-f="todos" class="sel">Todos</button>
           <button data-f="noar">No ar</button>
@@ -137,6 +140,44 @@
       </div>
 
   </main>
+    <dialog id="minhaConta" class="janelaPfo">
+    <form id="senhaAdmin">
+      <h2>Minha senha <button class="btn peq" type="button" data-fechar>Fechar</button></h2>
+      <p class="linhaTit">Administrador conectado</p><p id="loginAtual"></p>
+      <p class="ajuda">Defina uma nova senha para o seu login. A mudança também vale em outros aplicativos que utilizem a mesma conta de autenticação.</p>
+      <label for="novaAdm">Nova senha · mínimo de 12 caracteres</label>
+      <input id="novaAdm" type="password" minlength="12" required autocomplete="new-password">
+      <label for="repitaAdm">Confirme a nova senha</label>
+      <input id="repitaAdm" type="password" required autocomplete="new-password">
+      <div id="confirmarAdm" hidden><label for="codigoAdm">Código enviado ao e-mail da conta</label><input id="codigoAdm" type="text" autocomplete="one-time-code"></div>
+      <div class="acoes"><button class="btn primario" id="trocarAdm">Salvar nova senha</button></div>
+      <p class="msg" id="msgSenha" role="status"></p>
+    </form>
+  </dialog>
+  <dialog id="linksTV" class="janelaPfo largo">
+    <h2>Mapa e links <button class="btn peq" type="button" data-fechar>Fechar</button></h2>
+    <p class="ajuda">Crie um link somente ao instalar uma TV. Abra esse endereço no PC de exibição em uma janela própria (Ctrl + N), mova para a tela correta e aperte F11. Os números recomeçam em cada setor.</p>
+    <p id="msgLinks" role="status" class="msg"></p><div id="listaLinks"></div>
+    <p class="ajuda">Os links aqui não incluem chaves de relatórios. Use <b>Liberar TVs</b> para o Power BI e o PI Vision. Para trocar um código existente, abra <b>Configurar TVs</b>.</p>
+  </dialog>
+  <dialog class="janelaPfo" id="janelaFilme">
+    <form id="filmeForm">
+      <h2>Vídeo pelo OneDrive <button class="btn peq" type="button" data-fechar>Fechar</button></h2>
+      <div class="linhaTit" id="setorFilme"></div>
+      <p class="ajuda">Crie uma pasta exclusiva <b>TV-PFO</b> no OneDrive da ADM. Compartilhe a leitura apenas com as contas dos PCs das TVs. Na primeira vez, abra <a href="videos.html" target="_blank" rel="noopener">Autorizar vídeos</a> em cada PC de exibição.</p>
+      <label for="videoLocal">Vídeo original · até 8 GB · sem som</label>
+      <input id="videoLocal" type="file" accept=".mp4,.webm,.mov">
+      <p class="ajuda">Use MP4 H.264 para maior compatibilidade. As TVs precisam decodificar o formato original.</p>
+      <video id="amostraFilme" controls muted playsinline hidden></video><p id="detalheFilme" class="ajuda"></p>
+      <label for="tituloFilme">Título na programação · visível publicamente</label><input id="tituloFilme" type="text" maxlength="100" required value="Vídeo institucional">
+      <h3>Onde exibir</h3><div id="alvosFilme" class="linha-inline"></div>
+      <label for="vezesFilme">Exibição</label>
+      <select id="vezesFilme"><option value="60">Vídeo completo e 60 s da programação normal</option><option value="0">Repetir vídeos sem intervalo</option></select>
+      <div class="datasFilme"><div><label for="deFilme">Primeiro dia</label><input id="deFilme" type="date" required></div><div><label for="ateFilme">Último dia</label><input id="ateFilme" type="date" required></div></div>
+      <div class="acoes"><button class="btn primario" id="enviarFilme">Copiar para TV-PFO e programar</button><button id="cancelarFilme" type="button" class="btn" hidden>Cancelar cópia</button></div>
+      <progress id="progressoFilme" hidden></progress><div class="msg" id="msgFilme" role="status"></div>
+    </form>
+  </dialog>
   <dialog id="janelaAcesso" aria-labelledby="tituloAcesso" aria-describedby="ajudaAcesso">
     <form id="formAcesso" autocomplete="off">
       <div class="acesso-topo">
@@ -178,8 +219,8 @@
           <div id="qualidade" class="qualidade" role="status" hidden></div>
         </div>
 
-        <div id="blocoVideo" class="esconde">
-          <label>Vídeo (MP4, até 50 MB — sem som)</label>
+        <div id="blocoVideo" class="esconde"><button hidden type="button" id="filmeGrande" class="btn">Vídeo grande ou privado pelo OneDrive</button>
+          <label>Vídeo público (MP4, até 50 MB — sem som)</label>
           <div class="arquivo" role="button" tabindex="0" id="caixaVideo">Clique aqui para escolher o vídeo</div>
           <input type="file" id="arqVideo" accept="video/mp4,video/webm" hidden>
         </div>

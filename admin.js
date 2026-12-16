@@ -4,6 +4,7 @@ const sb=supabase.createClient(cfg.url,cfg.key,{auth:{detectSessionInUrl:false}}
 const $ = id => document.getElementById(id);
 
 const CORES = ["#0b5d3b", "#1e3a8a", "#7c2d12", "#991b1b", "#6b21a8", "#0f766e", "#1f2937", "#b45309"];
+let donoVideo=false;
 let itens = [], filtro = "todos", filtroOnde = "", editando = null, arquivoNovo = null, videoNovo = null, corSel = CORES[0];
 let lay = { bg: CORES[0], elementos: [] }, sel = null;
 let tvCfg = { grade: "2x1", parede_min: 10, relogio: true, pos_x: 0, pos_y: 0, res_w: 1920, res_h: 1080 };   // = bloco atual
@@ -131,12 +132,15 @@ async function entrar() {
   if(error) return msg($("msgLogin"),"Não foi possível consultar a permissão. Tente novamente.","erro");
   if (!admin) {
     const perfil=await sb.rpc("tv_perfil_portal");
-    if(perfil.data) return location.replace("publicar.html?v=9");
+    if(perfil.data) return location.replace("publicar.html?v=10");
     await sb.auth.signOut({scope:"local"});
     $("telaLogin").classList.remove("esconde"); $("telaSistema").classList.add("esconde");
     return msg($("msgLogin"), "Seu usuário não tem permissão.", "erro");
   }
-  if(new URLSearchParams(location.search).has("gestao"))return location.replace("publicar.html?v=9#gestores");
+  if(new URLSearchParams(location.search).has("gestao"))return location.replace("publicar.html?v=10#gestores");
+  const acessoVideo=await sb.rpc("tv_perfil_portal");
+  donoVideo=acessoVideo.data?.dono===true;
+  $("btnFilme").hidden=$("filmeGrande").hidden=!donoVideo;
   $("usuario").textContent = session.user.email; $("senha").value="";ativarPainel();
   $("telaLogin").classList.add("esconde");
   $("telaSistema").classList.remove("esconde");
@@ -212,6 +216,11 @@ $("btnCfg").onclick = async () => {
   if (!$("cfgParede").reportValidity()) return;
   const dados = { grade: document.querySelector("#cfgGrade .sel").dataset.v, parede_min: Math.max(0, +$("cfgParede").value || 0), relogio: $("cfgRelogio").checked,
     res_w: +$("resW").value || 1920, res_h: +$("resH").value || 1080, pos_x: +$("posX").value || 0, pos_y: +$("posY").value || 0 };
+  if(tvCfg.codigo==="1"&&tvCfg.grade==="2x1"&&dados.grade==="2x2"){
+    $("btnMapa").click();
+    return msg($("msgCfg"),"Use Ativar parede de 4 TVs no mapa para preservar os dois links na fileira inferior.","erro");
+  }
+  if(telas.some(t=>t.bloco_id===tvCfg.id&&t.posicao>gradeDe(dados).n))return msg($("msgCfg"),"Desvincule ou mova as TVs que ficariam fora da nova grade.","erro");
   const { error } = await sb.from("tv_blocos").update(dados).eq("id", tvCfg.id);
   if (error) return msg($("msgCfg"), "Erro: " + error.message, "erro");
   Object.assign(tvCfg, dados);
@@ -379,8 +388,8 @@ const modoTexto={
 const notificar=(t,erro=false)=>msg($("msgControle"),t,erro?"erro":"ok");
 const raiz=()=>new URL("./",location.href).href;
 const telaEm=n=>telas.find(t=>t.bloco_id===tvCfg.id && t.posicao===n);
-const nomePosicao=n=>tvCfg.grade==="2x1"?(n===1?"Esquerda":"Direita"):"TV "+n;
-const ativas=()=>itens.filter(i=>status(i)==="noar");
+const nomePosicao=n=>Filmes.posicao(tvCfg,n);
+const ativas=()=>itens.filter(i=>!Filmes.eh(i)&&status(i)==="noar");
 const chaveNome=id=>"pfo.admin.chave."+id;
 function lerChave(id=tvCfg.id) {
   try {return localStorage.getItem(chaveNome(id));} catch {return null;}
@@ -451,13 +460,13 @@ function painelAtual() {
       const t=telaEm(n);
       const terminal=document.createElement("div");terminal.className="terminal";
       const nome=document.createElement("button");nome.className="nome";
-      const titulo=document.createElement("b");titulo.textContent=tvCfg.grade==="2x1"?"TV "+n+" · "+nomePosicao(n):"TV "+n;
+      const titulo=document.createElement("b");titulo.textContent="TV "+n+" · "+nomePosicao(n);
       const est=document.createElement("span");est.className="estado "+(t&&ligada(t)?"ok":"off");
       est.title="O estado indica comunicação recente com o servidor. Confira o carregamento do relatório na tela.";
       est.textContent=t?(ligada(t)?"Online":"Sem sinal")+" · "+t.codigo:"Sem vínculo";
       nome.append(titulo,est);nome.title="Ver a fila desta TV";
       nome.onclick=()=>focarTV(tvCfg.id,n);
-      const acao=botao(t?(lerChave()?"Link privado":"Copiar link"):"Conectar","",()=>t?copiar(linkDaTV(t),acao):abrirAjustes());
+      const acao=botao(t?(lerChave()?"Link privado":"Copiar link"):"Conectar","",()=>t?copiar(linkDaTV(t),acao):$("btnMapa").click());
       acao.setAttribute("aria-label",(t?"Copiar link da TV ":"Conectar TV ")+n);
       terminal.append(nome,acao);area.append(terminal);
     }
@@ -773,7 +782,7 @@ $("caixaVideo").onclick = () => $("arqVideo").click();
 $("arqVideo").addEventListener("change", () => {
   const f = $("arqVideo").files[0];
   if (!f) return;
-  if (f.size > 50 * 1024 * 1024) return msg($("msgForm"), "Vídeo muito grande (máx. 50 MB). Diminua a qualidade ou corte o vídeo.", "erro");
+  if (f.size > 50 * 1024 * 1024) return msg($("msgForm"), "O envio público aceita até 50 MB. Para um vídeo grande, use Vídeo pelo OneDrive no perfil do titular.", "erro");
   videoNovo = f;
   $("caixaVideo").textContent = "✔ " + f.name + " (clique para trocar)";
   if (!$("titulo").value) $("titulo").value = f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
@@ -1032,7 +1041,10 @@ function desenharLista() {
     const st = status(it);
     const linha = document.createElement("div"); linha.className = "item";
     const mini = document.createElement("div"); mini.className = "mini";
-    if(ehTrizy(it)) {
+    const local=Filmes.eh(it);
+    if(local){
+      mini.style.background="#17295f";const t=document.createElement("div");t.className="t";t.textContent="OneDrive";mini.append(t);
+    }else if(ehTrizy(it)) {
       mini.style.background="#0b3448";
       const t=document.createElement("div"); t.className="t";t.textContent="Trizy";mini.append(t);
     } else if (it.tipo === "montado") {
@@ -1056,22 +1068,29 @@ function desenharLista() {
     const meta = document.createElement("div"); meta.className = "meta";
     const ondeTxt = it.parede ? `<span class="chip parede">Panorâmica</span>` : (it.telas || []).map(n => `<span class="chip">TV ${n}</span>`).join("");
     meta.innerHTML = `<span class="selo ${st}">${NOMES[st]}</span>${ondeTxt}
-      <span>${br(it.data_inicio)} → ${br(it.data_fim)}</span><span>${it.duracao_seg}s</span><span>#${it.ordem}</span>`;
+      <span>${br(it.data_inicio)} → ${br(it.data_fim)}</span><span>${local?Filmes.tempo(it.layout.segundos):it.duracao_seg+"s"}</span><span>#${it.ordem}</span>`;
     info.append(h, meta);
+    if(local){
+      const aviso=document.createElement("p");aviso.className="ajuda";
+      aviso.textContent="OneDrive · "+Filmes.tamanho(it.layout.bytes)+" · "+it.layout.largura+" × "+it.layout.altura+" · "+it.layout.arquivo+" · validar no PC das TVs";
+      aviso.style.overflowWrap="anywhere";info.append(aviso);
+      if(st==="noar")meta.querySelector(".selo").textContent="Programado";
+    }
 
     const bt = document.createElement("div"); bt.className = "botoes";
+    if(local&&!donoVideo){linha.append(mini,info,bt);box.append(linha);return}
     if(st==="noar") bt.append(botao("Exibir agora","primario",()=>exibirAgora(it)));
     if(st==="vencido") bt.append(botao("Renovar 7 dias","",()=>renovarItem(it)));
-    bt.append(botao("Editar","",()=>editar(it)),botao(it.ativo?"Pausar":"Ativar","",()=>alternar(it)));
+    bt.append(botao("Editar","",()=>local?window.abrirFilme(it):editar(it)),botao(it.ativo?"Pausar":"Ativar","",()=>alternar(it)));
     const mais=document.createElement("details");mais.innerHTML='<summary class="btn peq" aria-label="Mais opções">•••</summary>';
     const menu=document.createElement("div");menu.className="menuItem";
-    if(blocos.length>1) menu.append(botao("Copiar para bloco","",()=>copiarPara(it)));
+    if(!local&&blocos.length>1) menu.append(botao("Copiar para bloco","",()=>copiarPara(it)));
     menu.append(botao("Excluir","perigo",()=>excluir(it)));mais.append(menu);bt.append(mais);
     linha.append(mini,info,bt);box.append(linha);
   });
 }
 async function exibirAgora(it){
-  if(!permite(it)){
+  if(!Filmes.eh(it)&&!permite(it)){
     if(!confirm("O destino está fora do modo atual. Mudar para Automático e exibir agora?")) return;
     await modoNovo("auto");if(!permite(it)) return;
   }
@@ -1127,7 +1146,7 @@ async function alternar(it) {
   sinalizar();carregar();
 }
 async function excluir(it) {
-  if (!confirm(`Excluir "${it.titulo}"? Sai das TVs na hora.`)) return;
+  if (!confirm(Filmes.eh(it)?"Remover o vídeo da programação? O arquivo no OneDrive será mantido.":`Excluir "${it.titulo}"? Sai das TVs na hora.`)) return;
   const { error } = await sb.from("tv_informativos").delete().eq("id", it.id);
   if (error) return alert("Erro: " + error.message);
   sinalizar();await apagarArquivos(arquivosDe(it), [it.id]);

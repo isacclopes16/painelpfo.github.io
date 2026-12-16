@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>Vídeos no PC das TVs • ADM Porto Franco</title>
+<link rel="icon" href="marca/adm-azul.webp"><link rel="stylesheet" href="admin.css?v=10">
+<script src="filmes.js?v=10" defer></script><script src="pasta-tv.js?v=10" defer></script>
+</head>
+<body>
+<header class="topo"><div class="assinatura"><img src="marca/adm-branco.webp" alt="ADM"><span>Porto Franco</span></div><a href="./">Conectar TV</a></header>
+<main class="conteudo localTV">
+<div class="linhaTit">OneDrive da ADM · PC de exibição</div>
+<h1>Autorizar vídeos nas TVs</h1>
+<section class="painel"><h2>Conectar a pasta TV-PFO</h2>
+<ol>
+<li>Sincronize a pasta compartilhada <b>TV-PFO</b> do OneDrive da ADM neste PC. Use a mesma pasta do administrador.</li>
+<li>No Explorador de Arquivos, clique nela com o botão direito e escolha <b>Sempre manter neste dispositivo</b>.</li>
+<li>No perfil do Chrome ou Edge usado pelas TVs, selecione a pasta e permita a leitura. Se aparecer a opção, permita em todas as visitas.</li>
+</ol>
+<p class="ajuda">Uma autorização por perfil de navegador. Se trocar de PC, repetir em outro perfil ou perder a permissão, volte aqui. Não é preciso entrar como administrador nas TVs.</p>
+<div class="acoes"><button class="btn primario" id="autorizar">Selecionar TV-PFO</button><button class="btn" id="atualizar">Verificar arquivos</button><button class="btn" id="soltar" hidden>Desconectar neste perfil</button></div>
+<p id="situacao" class="msg" role="status"></p><div id="arquivosPasta"></div>
+<video id="ver" controls muted playsinline hidden></video></section>
+</main></body></html>

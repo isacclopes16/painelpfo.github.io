@@ -3,7 +3,7 @@ const cfg=TV_CONFIG, sb=supabase.createClient(cfg.url,cfg.key,{auth:{detectSessi
 const $=id=>document.getElementById(id);
 const criar=(tag,classe="",txt="")=>{const e=document.createElement(tag);e.className=classe;e.textContent=txt;return e};
 const botao=(txt,acao)=>{const b=criar("button","btn peq",txt);b.type="button";b.onclick=()=>executar(b,acao);return b};
-const login="admin.html?v=9&gestor=1";
+const login="admin.html?v=10&gestor=1";
 const dataHoje=()=>new Intl.DateTimeFormat("en-CA",{timeZone:cfg.fuso}).format(new Date());
 const br=dia=>dia.split("-").reverse().join("/");
 let perfil,tvs=[],pessoas=[],edicao=null,reset=false,sinal=()=>{};
@@ -126,7 +126,7 @@ function navegar(){
 }
 onhashchange=navegar;
 $("atualizar").onclick=()=>executar($("atualizar"),atualizar);
-$("sair").onclick=async()=>{await sb.auth.signOut({scope:"local"});location.replace(perfil?.admin?"admin.html?v=9":login)};
+$("sair").onclick=async()=>{await sb.auth.signOut({scope:"local"});location.replace(perfil?.admin?"admin.html?v=10":login)};
 $("troca").onsubmit=e=>{
   e.preventDefault();executar($("troca").querySelector("button"),async()=>{
     if($("nova").value!==$("confirmar").value)throw Error("As senhas estão diferentes.");
@@ -135,7 +135,7 @@ $("troca").onsubmit=e=>{
 };
 async function entrar(){
   const {data:{session}}=await sb.auth.getSession();
-  if(!session)return location.replace(location.hash==="#gestores"?"admin.html?v=9&gestao=1":login);
+  if(!session)return location.replace(location.hash==="#gestores"?"admin.html?v=10&gestao=1":login);
   perfil=await consulta(sb.rpc("tv_perfil_portal"));
   if(!perfil){informar("Acesso indisponível. Clique em Sair e fale com o administrador.",true);return}
   informar("");

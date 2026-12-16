@@ -19,6 +19,7 @@ let recebida=false, falhas=0, ultimaData="", ultimaLista=[], ultimaHora=0, ident
 let chavePendente=chaveInicial;
 let receptor=null;
 const avisos=AvisosTV.player(cfg,codigo,previa);
+const filmes=codigo&&!previa&&window===top?Filmes.iniciarPlayer():null;
 const texto = (tag,classe,valor) => {
   const n=document.createElement(tag); n.className=classe; n.textContent=valor; return n;
 };
@@ -80,7 +81,7 @@ async function conteudo(b,dados) {
   }));
 }
 function limpar() {
-  avisos.limpar();
+  avisos.limpar();filmes?.limpar();
   receptor?.encerrar();
   $("telas").replaceChildren(); $("painel").replaceChildren();
   $("teste").hidden=$("painel").hidden=true;
@@ -343,12 +344,15 @@ function tique() {
     const validas=new Set(ultimaLista.map(i=>i.cache));
     [...zonas,pano].forEach(z=>z.depurar(validas));
   }
-  const p=PFO.plano(bloco,ultimaLista,agora);
+  const normais=ultimaLista.filter(i=>!Filmes.eh(i));
+  const p=PFO.plano(bloco,normais,agora);
+  const temBase=n=>normais.some(i=>i.parede?["auto","panorama"].includes(bloco.modo_exibicao):
+    bloco.modo_exibicao!=="panorama"&&i.telas?.includes(bloco.modo_exibicao==="espelho"?1:n));
+  filmes?.exibir(bloco,pos,ultimaLista,agora,temBase(pos),
+    normais.length>0||ultimaLista.some(i=>Filmes.eh(i)&&!i.parede));
   $("teste").hidden=!(identificando || (previa && testePrevia>agora));
   $("painel").hidden=!p.conjunto;
-  avisos.exibir(bloco,pos,zonas,agora,hoje,n=>ultimaLista.some(i=>
-    i.parede?["auto","panorama"].includes(bloco.modo_exibicao):
-    bloco.modo_exibicao!=="panorama"&&i.telas?.includes(bloco.modo_exibicao==="espelho"?1:n)));
+  avisos.exibir(bloco,pos,zonas,agora,hoje,n=>temBase(n)||ultimaLista.some(i=>Filmes.destino(i,n,bloco.grade)));
   if (p.conjunto) {
     zonas.forEach(z=>z.ocultar()); pano.exibir(p.conjunto,agora);
   } else {
