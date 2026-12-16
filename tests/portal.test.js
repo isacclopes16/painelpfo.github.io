@@ -52,3 +52,13 @@ test("cada controle do portal está no HTML uma única vez",()=>{
  const src=fs.readFileSync(__dirname+"/../portal.js","utf8"),html=fs.readFileSync(__dirname+"/../publicar.html","utf8");
  for(const [,id] of src.matchAll(/\$\("([\w-]+)"\)/g))assert.equal(html.split('id="'+id+'"').length,2,id);
 });
+
+test("a credencial pública das TVs corresponde à configuração do gateway",()=>{
+ const site=fs.readFileSync(__dirname+"/../avisos.js","utf8");
+ const edge=fs.readFileSync(__dirname+"/../backend/tv-painel.mjs","utf8");
+ const publico=site.match(/const visitante="([^"]+)"/)[1];
+ const payload=JSON.parse(Buffer.from(publico.split(".")[1],"base64url").toString());
+ assert.equal(payload.role,"anon");
+ const digest=require("node:crypto").createHash("sha256").update(publico).digest("hex");
+ assert.ok(edge.includes(digest));
+});
