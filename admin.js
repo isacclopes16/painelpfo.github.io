@@ -262,7 +262,7 @@ async function carregarParede() {
   ]);
   if (a.error) return msg($("msgParede"), "Erro: " + a.error.message, "erro");
   if(seq!==carregaSeq || b.error) return;
-  telas=a.data||[];todosItens=b.data||[];
+  telas=a.data||[];todosItens=(b.data||[]).filter(i=>i.titulo!=="Controle de vídeo longo");
   const rev=JSON.stringify([blocos,telas.map(t=>[t.codigo,t.bloco_id,t.posicao,ligada(t)]),todosItens,tvCfg.id]);
   if(rev!==mapaAnterior){mapaAnterior=rev;desenharMuro();comando();}
   painelAtual();
@@ -487,6 +487,7 @@ function painelAtual() {
     modoAtivo==="separadas"?!ativos.some(i=>!i.parede):
     modoAtivo==="espelho"?!ativos.some(i=>!i.parede && i.telas.includes(1)):!ativos.length;
   $("explicaModo").textContent=modoTexto[modoAtivo]+(faltam?" Sem conteúdo ativo para este modo.":"");
+  painelVideoLongo();
 }
 async function modoNovo(modo) {
   if (modoOcupado || modo===modoAtivo || !tvCfg.id) return;
@@ -551,7 +552,7 @@ async function focarTV(blocoId,n) {
   $("buscar").value="";desenharLista();$("filtros").scrollIntoView({behavior:"smooth",block:"center"});
 }
 async function selecionarBloco(id) {
-  itens=[];composicao=null;modoAtivo="auto";filtroOnde="";$("buscar").value="";notificar("");
+  itens=[];composicao=null;controleLongo=null;modoAtivo="auto";filtroOnde="";$("buscar").value="";notificar("");
   await carregarConfig(id);limparForm();await carregar();
 }
 setInterval(()=>{
@@ -1006,7 +1007,8 @@ async function carregar(){
   if(pedido!==pedidoLista || tvCfg.id!==id) return;
   if(error){$("lista").textContent="Erro ao carregar. "+error.message;return;}
   composicao=data.filter(PFO.controle).sort((a,b)=>Date.parse(b.atualizado_em)-Date.parse(a.atualizado_em))[0]||null;
-  modoAtivo=PFO.modo(data);itens=data.filter(i=>!PFO.controle(i) && !AcessoTV.ehPedido(i));
+  controleLongo=VideoLongo.controle(data,hoje());
+  modoAtivo=PFO.modo(data);itens=data.filter(i=>!PFO.controle(i) && !AcessoTV.ehPedido(i) && !VideoLongo.eh(i));
   if(itens.some(i=>i.tipo==="web" && !i.url?.startsWith("pfo1.") && status(i)==="noar"))
     notificar("Há um link antigo sem proteção. Edite o item e salve novamente para cifrar o endereço.",true);
   desenharLista();painelAtual();await carregarParede();
@@ -1404,6 +1406,56 @@ document.addEventListener("keydown", ev => {
   } else if (ev.key === "Delete") { ev.preventDefault(); excluirSel(); }
 });
 addEventListener("resize", () => { if (tipoAtual() === "montado") TVRender.fonte($("editor")); });
+
+
+/* Vídeo longo temporário: o estado do bloco não carrega arquivo, caminho ou hash. */
+let controleLongo=null,ocupadoLongo=false;
+function painelVideoLongo(){
+ const b=$("controleVideoLongo"), permitido=!!tvCfg.id&&tvCfg.grade==="2x2";
+ b.hidden=!permitido;
+ if(!permitido)return;
+ const ativo=controleLongo&&status(controleLongo)==="noar";
+ $("btnVideoLongo").disabled=ocupadoLongo;
+ $("btnVideoLongo").textContent=ativo?"Desativar vídeo longo":"Ativar vídeo longo";
+ $("btnIniciarLongo").hidden=!ativo;
+ $("btnIniciarLongo").disabled=ocupadoLongo;
+ const local=ativo?VideoLongo.situacao(controleLongo.layout.sessao):null;
+ $("orientaVideoLongo").textContent=ativo?(local?.n?"Prontas neste perfil: "+local.n+"/4"+(local.iguais?" · mesmo vídeo.":" · verifique as quatro TVs."):"Escolha o mesmo vídeo em cada TV. Quando aparecer 4/4, reproduza em uma delas ou inicie aqui."):"Libera o botão Selecionar vídeo nas quatro TVs. Nenhum arquivo é enviado à internet.";
+}
+async function alterarVideoLongo(acao){
+ if(ocupadoLongo||!tvCfg.id||tvCfg.grade!=="2x2")return;
+ const id=tvCfg.id;
+ ocupadoLongo=true;painelVideoLongo();
+ const recado=(s,e=false)=>{if(tvCfg.id===id)msg($("msgVideoLongo"),s,e?"erro":"ok")};
+ try{
+  const q=await sb.from("tv_informativos").select("*").eq("bloco_id",id).eq("layout->>pfo",VideoLongo.TIPO);
+  if(q.error)throw q.error;
+  const ativo=VideoLongo.controle(q.data,hoje());
+  const dados={titulo:"Controle de vídeo longo",tipo:"montado",ativo:true,parede:false,telas:[],layout:{pfo:VideoLongo.TIPO,sessao:crypto.randomUUID(),inicio:0,elementos:[]},data_inicio:hoje(),data_fim:hoje(),duracao_seg:12,ordem:0};
+  let r;
+  if(acao==="iniciar"){
+   if(!ativo)return;
+   if(!confirm("As quatro TVs mostram 4/4 com o mesmo vídeo? A reprodução começa em 10 segundos."))return;
+   r=await sb.from("tv_informativos").update({layout:{...ativo.layout,inicio:Date.now()+10000}}).eq("id",ativo.id).select("id");
+  }else if(ativo){
+   const ids=q.data.filter(x=>x.ativo).map(x=>x.id);
+   r=await sb.from("tv_informativos").update({ativo:false}).in("id",ids).select("id");
+  }else{
+   const anterior=q.data.sort((a,b)=>Date.parse(b.atualizado_em)-Date.parse(a.atualizado_em))[0];
+   r=anterior?await sb.from("tv_informativos").update(dados).eq("id",anterior.id).select("id")
+    :await sb.from("tv_informativos").insert({...dados,bloco_id:id}).select("id");
+  }
+  if(r.error)throw r.error;
+  if(!r.data?.length)throw Error("Nenhum controle alterado. Confira a permissão de administrador.");
+  sinalizar();
+  recado(acao==="iniciar"?"Início solicitado. As TVs só reproduzem quando as 4 estiverem prontas.":ativo?"Modo encerrado. Programação normal restaurada.":"Modo ativado. Selecione o arquivo original no PC das TVs.");
+  if(tvCfg.id===id)await carregar();
+ }catch(e){recado("Não foi possível alterar o vídeo longo: "+e.message,true)}
+ finally{ocupadoLongo=false;painelVideoLongo()}
+}
+$("btnVideoLongo").onclick=()=>alterarVideoLongo("alternar");
+$("btnIniciarLongo").onclick=()=>alterarVideoLongo("iniciar");
+setInterval(()=>{if(!$("telaSistema").classList.contains("esconde"))painelVideoLongo()},2000);
 
 /* ---------- INÍCIO ---------- */
 mostrarConfig();

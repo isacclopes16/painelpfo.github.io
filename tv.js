@@ -20,6 +20,8 @@ let chavePendente=chaveInicial;
 let receptor=null;
 const avisos=AvisosTV.player(cfg,codigo,previa);
 const filmes=codigo&&!previa&&window===top?Filmes.iniciarPlayer():null;
+const longos=codigo&&!previa&&window===top?VideoLongo.player():null;
+let emLongo=false;
 const texto = (tag,classe,valor) => {
   const n=document.createElement(tag); n.className=classe; n.textContent=valor; return n;
 };
@@ -81,7 +83,7 @@ async function conteudo(b,dados) {
   }));
 }
 function limpar() {
-  avisos.limpar();filmes?.limpar();
+  avisos.limpar();filmes?.limpar();longos?.limpar();emLongo=false;
   receptor?.encerrar();
   $("telas").replaceChildren(); $("painel").replaceChildren();
   $("teste").hidden=$("painel").hidden=true;
@@ -140,7 +142,8 @@ async function sincronizar() {
       }
       const dados=b.tv_informativos; delete b.tv_informativos;
       b.modo_exibicao=PFO.modo(dados);
-      const itens=await conteudo(b,dados.filter(i=>!PFO.controle(i) && !AcessoTV.ehPedido(i)));
+      b.video_longo=VideoLongo.controle(dados,formatoDia.format(Date.now()));
+      const itens=await conteudo(b,dados.filter(i=>!PFO.controle(i) && !AcessoTV.ehPedido(i) && !VideoLongo.eh(i)));
       const mudou=!bloco || b.grade!==bloco.grade || b.id!==bloco.id || pos!==numero;
       bloco=b; lista=itens; pos=numero; ultimaData="";
       receptor?.verificar(dados,b.id,numero);
@@ -344,6 +347,12 @@ function tique() {
     const validas=new Set(ultimaLista.map(i=>i.cache));
     [...zonas,pano].forEach(z=>z.depurar(validas));
   }
+  if(bloco.video_longo && bloco.video_longo.data_fim<hoje)bloco.video_longo=null;
+  if(longos?.exibir(bloco,pos,agora)){
+    if(!emLongo){filmes?.limpar();avisos.limpar();zonas.forEach(z=>z.ocultar());pano.ocultar();emLongo=true;}
+    return;
+  }
+  emLongo=false;
   const normais=ultimaLista.filter(i=>!Filmes.eh(i));
   const p=PFO.plano(bloco,normais,agora);
   const temBase=n=>normais.some(i=>i.parede?["auto","panorama"].includes(bloco.modo_exibicao):
@@ -365,7 +374,7 @@ let lock=null;
 const buildAtual=Number(document.querySelector('meta[name="pfo-build"]')?.content);
 let verificandoBuild=false;
 async function verificarPublicacao(){
-  if (!buildAtual || verificandoBuild || !navigator.onLine || !recebida || falhas) return;
+  if (!buildAtual || verificandoBuild || !navigator.onLine || !recebida || falhas || longos?.ativo()) return;
   verificandoBuild=true;
   try {
     const url=new URL("./index.html",location.href);

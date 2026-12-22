@@ -14,7 +14,8 @@
 <script defer src="acesso.js?v=4"></script>
 <script defer src="imagens.js?v=5"></script>
 <script defer src="filmes.js?v=10"></script>
-<script defer src="admin.js?v=10"></script>
+<script defer src="video-longo.js?v=11"></script>
+<script defer src="admin.js?v=11"></script>
 <script defer src="gestao-tv.js?v=10"></script>
 <script defer src="acesso-admin.js?v=5"></script>
 </head>
@@ -43,7 +44,7 @@
 <section id="telaSistema" class="esconde">
   <header class="topo">
     <div class="assinatura"><img src="marca/adm-branco.webp" alt="ADM"> <span>Porto Franco</span></div>
-    <nav class="navegacao"><a aria-current="page" href="admin.html?v=9">Programação</a><a href="publicar.html?v=9">Comunicados</a><a href="publicar.html?v=9#gestores">Gestores</a></nav>
+    <nav class="navegacao"><a aria-current="page" href="admin.html?v=11">Programação</a><a href="publicar.html?v=9">Comunicados</a><a href="publicar.html?v=9#gestores">Gestores</a></nav>
     <div class="dir"><span id="usuario"></span><button class="btn peq" id="senhaPessoal">Minha senha</button><button class="btn peq" id="btnSair">Sair</button></div>
   </header>
   <main class="conteudo">
@@ -117,6 +118,12 @@
           <button data-modo="panorama"><svg viewBox="0 0 48 24"><rect x="1" y="2" width="46" height="20" rx="3"/><path d="M24 2v20M1 18l12-8 9 5 12-9 13 9"/></svg>Panorâmica</button>
         </div>
         <p id="explicaModo" class="ajuda"></p>
+        <section id="controleVideoLongo" hidden style="padding:14px 0;margin:12px 0;border-top:1px solid #dbe5e8;border-bottom:1px solid #dbe5e8">
+          <h3 style="font-size:16px;margin-bottom:8px">Vídeo longo — panorâmica 2×2</h3>
+          <p class="ajuda" id="orientaVideoLongo">Selecione o vídeo original nas TVs, sem upload.</p>
+          <div class="linha-inline" style="flex-wrap:wrap;gap:8px;margin-top:8px"><button type="button" class="btn primario" id="btnVideoLongo">Ativar vídeo longo</button><button type="button" class="btn" id="btnIniciarLongo" hidden>Reproduzir sincronizado</button></div>
+          <p id="msgVideoLongo" class="msg" role="status"></p>
+        </section>
         <div class="controles">
           <button type="button" class="btn primario" id="btnIdent">Testar alinhamento · 30 s</button>
           <button type="button" class="btn" id="btnInverter">Inverter TVs</button>
