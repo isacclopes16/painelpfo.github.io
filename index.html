@@ -284,7 +284,6 @@ function escolher(itens, t) {
 
 function tique() {
   if (!camadaParede) return;
-  if (longTick()) return;
   const agora = Date.now();
   const naParede = lista.filter(it => it.parede);
   let emParede = false, tParede = 0;
@@ -321,90 +320,6 @@ function tique() {
   });
 }
 
-
-/* Vídeo longo: controle por informativo sem tela; arquivos permanecem no PC. */
-const LONG_MARK = "__PFO_VIDEO_LONGO_V1__";
-let longItem=null, longFile=null, longURL="", longReady=false, longError="", longSig="", longSeek=0;
-const longBox=document.createElement("div");
-longBox.style.cssText="position:fixed;inset:0;z-index:80;display:none;overflow:hidden;background:#000;color:#fff;cursor:auto";
-longBox.innerHTML='<video id="longVideo" muted playsinline preload="auto" style="position:absolute;object-fit:contain;max-width:none;max-height:none;visibility:hidden"></video><div id="longControls" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#101b25;text-align:center;font:600 clamp(16px,2vw,32px) Segoe UI,Arial"><div id="longTitle"></div><button id="longPick" style="cursor:pointer;padding:16px 24px;font:inherit;border:0;border-radius:8px;background:#178047;color:white">Selecionar vídeo</button><input id="longInput" type="file" accept="video/mp4,video/webm,.MP4" hidden><div id="longStatus" style="font-size:.75em;white-space:pre-line"></div><button id="longStart" style="display:none;cursor:pointer;padding:12px 20px;border-radius:8px;border:1px solid white;background:#178047;color:white;font:inherit">Reproduzir em todas</button></div>';
-document.body.appendChild(longBox);
-const lv=$("longVideo"), lc=$("longControls");
-lv.muted=true; lv.loop=true;
-longBox.addEventListener("click",e=>e.stopPropagation());
-$("longPick").onclick=()=>$("longInput").click();
-function longKey(s){return "pfo-long:"+BLOCO+":"+longItem?.id+":"+s;}
-function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch{return null}}
-function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
-function longExpected(){return SO_TELA ? [1,2,3,4] : [0]}
-function longPresence(){
-  if(!longItem||!longReady)return;
-  lsSet(longKey("ready:"+SO_TELA),{sig:longSig,at:Date.now()});
-}
-function longAllReady(){
-  return longReady&&longExpected().every(n=>{const x=lsGet(longKey("ready:"+n));return x&&x.sig===longSig&&Date.now()-x.at<15000});
-}
-function longReset(){
-  lv.pause();lv.removeAttribute("src");lv.load();
-  if(longURL)URL.revokeObjectURL(longURL);
-  longFile=null;longURL="";longReady=false;longError="";longSig="";longSeek=0;
-  $("longInput").value="";
-}
-$("longInput").onchange=()=>{
-  const f=$("longInput").files[0];if(!f||!longItem)return;
-  // Copy File before clearing the input. No upload or conversion.
-  longReset();longFile=f;longURL=URL.createObjectURL(f);lv.src=longURL;lv.load();
-};
-lv.onloadeddata=()=>{
-  if(!longFile||!lv.videoWidth||!Number.isFinite(lv.duration)||lv.duration<=0)return;
-  longSig=[longFile.name,longFile.size,lv.videoWidth,lv.videoHeight,lv.duration.toFixed(3)].join("|");
-  longReady=true;longError="";longPresence();
-};
-lv.onerror=()=>{if(longFile){longReady=false;longError="O navegador não conseguiu abrir o vídeo. Verifique o codec ou tente novamente."}};
-$("longStart").onclick=()=>{
-  if(!longAllReady())return;
-  lsSet(longKey("start"),Date.now()+3000);
-};
-function longLayout(){
-  const c=SO_TELA?(SO_TELA-1)%2:0,r=SO_TELA?Math.floor((SO_TELA-1)/2):0;
-  Object.assign(lv.style,{width:(innerWidth*(SO_TELA?2:1))+"px",height:(innerHeight*(SO_TELA?2:1))+"px",left:(-c*innerWidth)+"px",top:(-r*innerHeight)+"px"});
-}
-addEventListener("resize",longLayout);
-function longSet(it){
-  if(longItem?.id!==it?.id){
-    if(longItem){lsSet(longKey("ready:"+SO_TELA),null);longReset();}
-    if(it){document.querySelectorAll('#parede video').forEach(v=>v.pause());}
-    else {zonas.forEach(z=>z.atual=null);if(camadaParede)camadaParede.atual=null;}
-    longItem=it||null;
-  }else longItem=it||null;
-  if(!longItem){longBox.style.display="none";return;}
-  longLayout();
-}
-function longTick(){
-  if(!longItem||config.grade!=="2x2"){longBox.style.display="none";return false}
-  longBox.style.display="block";
-  document.querySelectorAll("#parede video").forEach(v=>{if(!v.paused)v.pause()});
-  const remote=Number(longItem.texto)||0,local=Number(lsGet(longKey("start")))||0,start=Math.max(remote,local);
-  if(longReady&&!longError&&start>0&&Date.now()>=start){
-    lc.style.display="none";lv.style.visibility="visible";
-    const d=lv.duration,t=((Date.now()-start)/1000)%d;
-    const delta=((t-lv.currentTime+d/2)%d+d)%d-d/2;
-    if((lv.paused||Math.abs(delta)>.7)&&Date.now()-longSeek>900&&!lv.seeking){lv.currentTime=t;longSeek=Date.now();}
-    else if(!lv.paused&&!lv.seeking)lv.playbackRate=Math.abs(delta)>.10?Math.max(.97,Math.min(1.03,1+delta*.1)):1;
-    if(lv.paused)lv.play().catch(()=>{longError="Clique em Selecionar vídeo novamente para autorizar a reprodução."});
-    return true;
-  }
-  lv.pause();lv.style.visibility="hidden";lc.style.display="flex";
-  $("longTitle").textContent=SO_TELA?"Vídeo longo • TV "+SO_TELA:"Vídeo longo • Parede 2×2";
-  $("longPick").textContent=longFile?"Trocar vídeo":"Selecionar vídeo";
-  const n=longExpected().filter(i=>{const x=lsGet(longKey("ready:"+i));return x&&x.sig===longSig&&Date.now()-x.at<15000}).length;
-  $("longStatus").textContent=longError||(longReady?("Pronto • "+lv.videoWidth+" × "+lv.videoHeight+"\n"+n+"/"+longExpected().length+" telas com o mesmo arquivo"+(start>Date.now()?" • iniciando...":"")):(longFile?"Carregando vídeo local...":"Escolha o MP4 na pasta do OneDrive."));
-  $("longStart").style.display=longAllReady()&&start<=0?"inline-block":"none";
-  return true;
-}
-setInterval(longPresence,3000);
-addEventListener("pagehide",()=>{if(longItem)lsSet(longKey("ready:"+SO_TELA),null)});
-
 /* ---------- Dados ---------- */
 function imagensDe(it) {
   if ((it.tipo === "imagem") && it.imagem_path) return [urlImg(it.imagem_path)];
@@ -438,8 +353,7 @@ async function carregar() {
   const gradeMudou = !zonas.length || (r1.data && (r1.data.grade + "|" + SO_TELA) !== montadoCom);
   assinatura = nova;
   if (r1.data) config = r1.data;
-  longSet(r2.data.find(it=>it.titulo===LONG_MARK));
-  lista = r2.data.filter(it=>it.titulo!==LONG_MARK);
+  lista = r2.data;
   if (gradeMudou) montarParede();
 
   const validas = new Set(lista.map(chave));
@@ -470,7 +384,7 @@ async function verificarTela() {
   }
   if (!data.bloco || !data.posicao) {   // ainda sem lugar
     mostrarIdent(data, true);
-    longSet(null); lista = []; BLOCO = ""; return;
+    lista = []; BLOCO = ""; return;
   }
   if (data.identificar) mostrarIdent(data, false); else $("ident").style.display = "none";
   const mudouLugar = BLOCO !== data.bloco || SO_TELA !== data.posicao;
@@ -506,7 +420,6 @@ setInterval(verificar, TELA_COD ? 5000 : 10000);     // confere se mudou algo (c
 setInterval(tique, 250);
 setInterval(recarregarWeb, 30000);
 setInterval(() => {                // recarrega a página a cada 12 h, só se a internet estiver ok
-  if(longItem)return;
   fetch(location.href, { cache: "no-store" }).then(r => { if (r.ok) location.reload(); }).catch(() => {});
 }, 12 * 60 * 60 * 1000);
 

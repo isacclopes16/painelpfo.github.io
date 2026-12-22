@@ -242,13 +242,6 @@
         </div>
       </div>
 
-      <div style="margin:12px 0;padding:14px;border:1px solid #a3b8ad;border-radius:10px">
-        <h2>Vídeo longo — panorâmica</h2>
-        <div class="ajuda" id="longHelp"></div>
-        <div class="acoes"><button type="button" class="btn primario" id="btnLong">Ativar vídeo longo</button>
-        <button type="button" class="btn" id="btnLongPlay" style="display:none">▶ Reproduzir sincronizado</button></div>
-        <div class="msg" id="msgLong"></div>
-      </div>
       <details class="instalar">
         <summary>🖥️ Como ligar no PC das TVs</summary>
         <div class="ajuda" style="font-size:13px;color:var(--texto);line-height:1.7">
@@ -504,7 +497,7 @@ function mostrarConfig() {
   $("posX").value = tvCfg.pos_x || 0; $("posY").value = tvCfg.pos_y || 0;
   $("linkBloco").textContent = linkTV();
   $("abrirTVs").href = linkTV();
-  desenharOnde(); montarFiltroOnde(); comando(); desenharMapa(); longAdminRender();
+  desenharOnde(); montarFiltroOnde(); comando(); desenharMapa();
 }
 document.querySelectorAll("#cfgGrade button").forEach(b => b.onclick = () => {
   tvCfg.grade = b.dataset.v; mostrarConfig(); ajustarAspecto();
@@ -550,7 +543,7 @@ async function carregarParede() {
     sb.from("tv_informativos").select("id,titulo,bloco_id,telas,parede,ativo,data_inicio,data_fim")
   ]);
   if (a.error) return msg($("msgParede"), "Erro: " + a.error.message, "erro");
-  telas = a.data || []; todosItens = (b.data || []).filter(i=>i.titulo!==LONG_MARK);
+  telas = a.data || []; todosItens = b.data || [];
   desenharMuro(); comando();
 }
 
@@ -980,7 +973,7 @@ async function carregar() {
     .order("ativo", { ascending: false }).order("ordem").order("criado_em", { ascending: false });
   if (error) { $("lista").innerHTML = `<div class="vazio-lista">Erro ao carregar: ${error.message}</div>`; return; }
   itens = data;
-  longAdminRender(); desenharLista(); carregarParede();
+  desenharLista(); carregarParede();
 }
 $("btnAtualizar").onclick = carregar;
 
@@ -1001,7 +994,7 @@ $("filtroOnde").onchange = () => { filtroOnde = $("filtroOnde").value; desenharL
 function desenharLista() {
   const box = $("lista");
   box.innerHTML = "";
-  const vis = itens.filter(it => it.titulo!==LONG_MARK && (filtro === "todos" || status(it) === filtro) &&
+  const vis = itens.filter(it => (filtro === "todos" || status(it) === filtro) &&
     (!filtroOnde || (filtroOnde === "parede" ? it.parede : !it.parede && (it.telas || []).includes(+filtroOnde))));
   if (!vis.length) { box.innerHTML = '<div class="vazio-lista">Nada aqui.</div>'; return; }
 
@@ -1319,46 +1312,6 @@ document.addEventListener("keydown", ev => {
   } else if (ev.key === "Delete") { ev.preventDefault(); excluirSel(); }
 });
 addEventListener("resize", () => { if (tipoAtual() === "montado") TVRender.fonte($("editor")); });
-
-
-const LONG_MARK="__PFO_VIDEO_LONGO_V1__";
-let longBusy=false;
-function longAdminRender(){
-  const row=itens.find(i=>i.titulo===LONG_MARK&&status(i)==="noar");
-  const allowed=tvCfg.grade==="2x2";
-  $("btnLong").disabled=longBusy||!allowed;
-  $("btnLong").textContent=row?"Desativar vídeo longo":"Ativar vídeo longo";
-  $("btnLongPlay").disabled=longBusy||!row||!allowed;
-  $("btnLongPlay").style.display=row&&allowed?"":"none";
-  $("longHelp").textContent=!allowed?"Disponível no bloco com grade 2×2.":row?"Nas TVs, selecione o mesmo MP4 local em cada janela. Quando estiverem prontas, clique em Reproduzir em todas em uma TV, ou inicie aqui.":"Exibição panorâmica do MP4 local, sem upload. Ative para liberar os botões nas TVs.";
-}
-async function longAdmin(action){
-  if(longBusy||tvCfg.grade!=="2x2"||!tvCfg.id)return;
-  const id=tvCfg.id;
-  longBusy=true;longAdminRender();
-  try{
-    const q=await sb.from("tv_informativos").select("id,ativo,data_inicio,data_fim").eq("bloco_id",id).eq("titulo",LONG_MARK);
-    if(q.error)throw q.error;
-    const active=q.data.find(x=>status(x)==="noar");
-    let res;
-    if(action==="play"){
-      if(!active)return;
-      if(!confirm("As quatro TVs já estão com o mesmo vídeo selecionado?"))return;
-      res=await sb.from("tv_informativos").update({texto:String(Date.now()+15000)}).eq("id",active.id).select("id");
-    }else if(active){
-      res=await sb.from("tv_informativos").update({ativo:false}).eq("bloco_id",id).eq("titulo",LONG_MARK).eq("ativo",true).select("id");
-    }else{
-      res=await sb.from("tv_informativos").insert({titulo:LONG_MARK,tipo:"texto",texto:"0",cor:"#000000",telas:[],parede:false,duracao_seg:12,ordem:0,data_inicio:hoje(),data_fim:hoje(),bloco_id:id,ativo:true,criado_por:$("usuario").textContent}).select("id");
-    }
-    if(res.error)throw res.error;
-    if(!res.data?.length)throw new Error("Nenhum registro alterado. Verifique suas permissões.");
-    msg($("msgLong"),action==="play"?"Início sincronizado em 15 segundos.":active?"Vídeo longo desativado.":"Vídeo longo ativado. Selecione os arquivos no PC das TVs.","ok");
-    await carregar();
-  }catch(e){msg($("msgLong"),"Erro: "+(e.message||e),"erro");}
-  finally{longBusy=false;longAdminRender();}
-}
-$("btnLong").onclick=()=>longAdmin("toggle");
-$("btnLongPlay").onclick=()=>longAdmin("play");
 
 /* ---------- INÍCIO ---------- */
 mostrarConfig();
