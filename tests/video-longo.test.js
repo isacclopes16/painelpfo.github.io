@@ -17,3 +17,6 @@ localStorage.setItem(V.chave("teste","tv3"),JSON.stringify({hash:"diferente",ate
 assert.equal(V.prontas("teste","igual",t).length,3);
 assert.equal(V.situacao("teste",t).iguais,false);
 console.log("Vídeo longo: controle exclusivo, expiração, quatro telas prontas e divergência OK.");
+
+assert.equal(V.ajuste(.01),1);assert.ok(V.ajuste(.12)>1);assert.ok(V.ajuste(-.12)<1);assert.equal(V.ajuste(3),1.08);assert.equal(V.ajuste(-3),.92);assert.ok(Math.abs(V.desvio(.02,59.98,60)-.04)<.00001);
+console.log("Correção suave e sincronização na virada de loop OK.");
