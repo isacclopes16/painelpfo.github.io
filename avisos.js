@@ -21,12 +21,14 @@
   function player(cfg,codigo,previa){
     const el=document.createElement("div");el.id="boletins";document.body.append(el);
     let itens=[],ref="",ultima=0,buscando=false,versao=0,expira=0;
-    const imagens=new Map();
+    const imagens=new Map(),acervo=PFOSlides.criar(cfg.url);
+    let proxima=0;
     function limpar(){
-      ref="";versao++;ultima=0;itens=[];imagens.clear();el.replaceChildren();
+      ref="";versao++;ultima=0;proxima=0;expira=0;itens=[];imagens.clear();el.replaceChildren();acervo.ajustar([]);
     }
     function guardar(dados){
       itens=dados.filter(i=>i.bloco===ref&&i.paginas.every(p=>typeof p==="string"&&p.startsWith(cfg.url+"/storage/v1/")));
+      acervo.ajustar(itens.flatMap(i=>i.paginas));
       expira=Date.now()+180000;
     }
     if(previa&&window!==parent)addEventListener("message",e=>{
@@ -34,7 +36,7 @@
     });
     async function ler(bloco,forcar=false){
       if(ref!==bloco.id){limpar();ref=bloco.id}
-      if(buscando||Date.now()-ultima<(forcar?800:55000))return;
+      if(buscando||Date.now()<proxima||Date.now()-ultima<(forcar?5000:55000))return;
       ultima=Date.now();
       if(previa&&window!==parent){parent.postMessage({tipo:"consultarAvisos",ref},location.origin);return}
       if(!codigo)return;
@@ -42,13 +44,20 @@
       try{
         const r=await fetch(cfg.url+"/functions/v1/tv-painel",{method:"POST",headers:{"Content-Type":"application/json",apikey:visitante,Authorization:"Bearer "+visitante},
           body:JSON.stringify({acao:"exibir",codigo}),signal:AbortSignal.timeout(12000),cache:"no-store"});
-        if(!r.ok)throw Error();
+        if(!r.ok){
+          if(v===versao){
+            if([401,403,404].includes(r.status))guardar([]);
+            if([402,429].includes(r.status))proxima=Date.now()+120000;
+          }
+          throw Error();
+        }
         const dados=await r.json();
         if(v===versao)guardar(dados.avisos);
-      }catch{ultima=Date.now()-40000}
+      }catch{if(v===versao)ultima=Date.now()-25000}
       finally{buscando=false}
     }
     function exibir(bloco,pos,zonas,agora,hoje,base){
+      if(agora>=expira&&itens.length){itens=[];acervo.ajustar([])}
       if(!itens.length&&!imagens.size)return;
       const {c,r}=PFO.grade(bloco.grade);
       el.style.gridTemplateColumns="repeat("+(pos?1:c)+",1fr)";
@@ -57,16 +66,20 @@
         const a=agora<expira&&selecionar(itens,z.n,agora,hoje,base(z.n));
         const atual=imagens.get(z.n);
         if(!a){atual?.remove();imagens.delete(z.n);continue}
-        if(atual?.dataset.pagina===a.id)continue;
+        const rota=acervo.id(a.url);
+        if(atual?.dataset.pagina===a.id&&atual._rota===rota)continue;
         const img=new Image();
-        img.dataset.pagina=a.id;
+        img.dataset.pagina=a.id;img._rota=rota;
         img.style.gridColumn=pos?1:1+(z.n-1)%c;
         img.style.gridRow=pos?1:1+Math.floor((z.n-1)/c);
         atual?.remove();imagens.set(z.n,img);
-        img.onload=()=>{if(imagens.get(z.n)===img)el.append(img)};
-        img.onerror=()=>{if(imagens.get(z.n)===img){ultima=0;setTimeout(()=>{if(imagens.get(z.n)===img)imagens.delete(z.n)},5000)}};
-        img.src=a.url;
-        if(a.proxima){img._prox=new Image();img._prox.src=a.proxima}
+        const valido=()=>imagens.get(z.n)===img&&Date.now()<expira;
+        img.onload=()=>{if(valido())el.append(img)};
+        img.onerror=()=>{if(valido())setTimeout(()=>{
+          if(imagens.get(z.n)===img)imagens.delete(z.n);
+        },30000)};
+        acervo.obter(a.url).then(src=>{if(valido())img.src=src}).catch(img.onerror);
+        if(a.proxima)acervo.obter(a.proxima).catch(()=>{});
       }
     }
     return {limpar,ler,exibir};

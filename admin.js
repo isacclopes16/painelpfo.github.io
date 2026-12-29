@@ -251,7 +251,7 @@ $("copiarCmd").onclick=()=>copiar($("cmdUm").textContent,$("copiarCmd"));
 function desenharMapa() { desenharMuro(); }
 
 /* ---------- PAREDE DE TVs ---------- */
-const ligada = t => Date.now() - new Date(t.visto_em).getTime() < 22000;
+const ligada = t => Date.now() - new Date(t.visto_em).getTime() < 45000;
 const gradeDe = b => { const m = (b.grade || "2x1").match(/(\d+)x(\d+)/); return { c: +m[1], r: +m[2], n: +m[1] * +m[2] }; };
 
 async function carregarParede() {
@@ -557,7 +557,7 @@ async function selecionarBloco(id) {
 }
 setInterval(()=>{
   if (!$("telaSistema").classList.contains("esconde") && !document.hidden && !$("edicao").open) carregarParede();
-},6000);
+},25000);
 function abrirEditor(n=null) {
   if (!$("edicao").open) $("edicao").showModal();
   $("edicao").scrollTop=0; $("agenda").open=false;msg($("msgForm"),"");

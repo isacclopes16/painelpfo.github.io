@@ -14,6 +14,7 @@ const formatoHora = new Intl.DateTimeFormat("pt-BR",{hour:"2-digit",minute:"2-di
 const formatoData = new Intl.DateTimeFormat("pt-BR",{weekday:"long",day:"numeric",month:"long",timeZone:cfg.fuso});
 const formatoDia = new Intl.DateTimeFormat("en-CA",{timeZone:cfg.fuso});
 let versao="", bloco=null, pos=0, lista=[], zonas=[], pano=null, timer, consultando=false, repetir=false;
+let aguardarAte=0, ultimoInicio=0;
 let direto=false, testePrevia=0, ultimoSinal=0;
 let recebida=false, falhas=0, ultimaData="", ultimaLista=[], ultimaHora=0, identificando=false;
 let chavePendente=chaveInicial;
@@ -56,6 +57,9 @@ async function requisicao(rota, dados) {
       headers:{apikey:cfg.key,...(dados?{"Content-Type":"application/json"}:{})},
       body:dados?JSON.stringify(dados):undefined
     });
+    if(r.status===402||r.status===429){
+      aguardarAte=Date.now()+120000;
+    }
     if (!r.ok) throw new Error("HTTP "+r.status);
     return await r.json();
   } finally { clearTimeout(timeout); }
@@ -93,7 +97,8 @@ function online(ok) {
   if (ok) { falhas=0; $("alerta").hidden=true; return; }
   falhas++;
   if (!bloco) {
-    entrada("Sem conexão",codigo,"Confira o acesso à rede e ao Supabase. Tentando reconectar automaticamente.");
+    if(aguardarAte>Date.now())entrada("Serviço temporariamente limitado",codigo,"Mantenha a tela aberta. A conexão será tentada novamente em dois minutos.");
+    else entrada("Sem conexão",codigo,"Confira a rede. Tentando reconectar automaticamente.");
     $("voltar").hidden=false;
   } else {
     $("alerta").textContent="Sem conexão • Última programação recebida às "+formatoHora.format(ultimaHora);
@@ -109,8 +114,11 @@ async function buscar(ref) {
 }
 async function sincronizar() {
   if (consultando) { repetir=true; return; }
-  consultando=true;
   clearTimeout(timer);
+  const espera=Math.max(aguardarAte,ultimoInicio+2000)-Date.now();
+  if(espera>0){timer=setTimeout(sincronizar,espera+20);return}
+  ultimoInicio=Date.now();
+  consultando=true;
   try {
     const refAnterior=bloco?.codigo || blocoURL;
     // Ao receber o aviso, buscar a programação e a identificação em paralelo.
@@ -132,7 +140,7 @@ async function sincronizar() {
     }
     const assinatura=[ref,numero,nova,formatoDia.format(Date.now())].join("/");
     const forcarAvisos=!bloco||assinatura!==versao||!!adiantada;
-    if (!bloco || assinatura!==versao || adiantada || Date.now()-ultimaHora>300000) {
+    if (!bloco || assinatura!==versao || adiantada || Date.now()-ultimaHora>900000) {
       let b=ref===refAnterior && adiantada ? await adiantada : null;
       if (!b) b=await buscar(ref);
       if (!b || !Number.isInteger(numero) || numero<0 || numero>PFO.grade(b.grade).n) {
@@ -161,7 +169,9 @@ async function sincronizar() {
   } catch (e) { online(false); }
   finally {
     consultando=false;
-    const atraso=repetir?20:falhas?Math.min(15000,1800*falhas):direto?4000:1200;
+    const atraso=Math.max(aguardarAte-Date.now(),
+      falhas?Math.min(120000,3000*2**Math.min(falhas-1,6)):
+      repetir?600:identificando?4000:!bloco?8000:previa?45000:direto?18000:16000);
     repetir=false;timer=setTimeout(sincronizar,atraso);
   }
 }
@@ -374,7 +384,7 @@ let lock=null;
 const buildAtual=Number(document.querySelector('meta[name="pfo-build"]')?.content);
 let verificandoBuild=false;
 async function verificarPublicacao(){
-  if (!buildAtual || verificandoBuild || !navigator.onLine || !recebida || falhas || longos?.ativo()) return;
+  if (!buildAtual || verificandoBuild || !navigator.onLine || (recebida && falhas) || longos?.ativo()) return;
   verificandoBuild=true;
   try {
     const url=new URL("./index.html",location.href);
@@ -392,7 +402,7 @@ async function verificarPublicacao(){
     await Promise.all(respostas.map(r=>r.arrayBuffer()));
     const destino=new URL(location.href);
     destino.searchParams.set("v",String(proxima));
-    if (destino.href!==location.href && !falhas) location.replace(destino.href);
+    if (destino.href!==location.href && (!falhas||!recebida)) location.replace(destino.href);
   } catch {
     // Não interrompa o conteúdo se o Pages estiver fora do ar.
   } finally { verificandoBuild=false; }
@@ -415,9 +425,10 @@ else {
       });
     }
     PFO.conectar(cliente,()=>{ultimoSinal=Date.now();sincronizar();},ok=>{
+      const caiu=direto&&!ok;
       direto=ok;
       document.documentElement.dataset.canal=ok?"direto":"reserva";
-      if (!ok) sincronizar();
+      if (caiu) sincronizar();
     });
   }
   if (previa) addEventListener("message",e=>{
