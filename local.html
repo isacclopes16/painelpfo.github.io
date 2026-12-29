@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-10Ebs4RtYk869mONMzA/A8kMxcSx9jACf4JwGODUsZ4='; style-src 'unsafe-inline'; img-src blob: data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Reprodução local • Porto Franco</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;font:17px/1.48 "Segoe UI",Arial,sans-serif;color:#f4fcff;background:linear-gradient(125deg,#082b43,#074858);min-height:100vh;display:grid;place-items:center}main{width:min(92%,720px);padding:32px 0}header{display:flex;align-items:center;gap:12px;font-weight:650;letter-spacing:1.5px;font-size:14px;color:#adf6d8}header svg{width:35px;height:35px}h1{font-size:clamp(30px,5vw,48px);line-height:1.07;letter-spacing:-.04em;margin:24px 0 10px}p{color:#d0e3ed;margin:0 0 22px}#escolher,button,select{font:inherit;cursor:pointer;color:inherit}button,select{background:#0a3448;border:1px solid #82aeb8;padding:11px 19px;border-radius:10px}#iniciar{background:#94f6bc;color:#032c38;border-color:transparent;font-weight:700}#iniciar:disabled{opacity:.6;cursor:default}#escolher{display:block;width:100%;padding:20px 10px;font-weight:600;border:1px dashed #95d0ca;background:#07344690}label{display:block;font-weight:600;margin-bottom:7px}#resumo{margin:7px 0 20px;font-size:15px;color:#afddd8}textarea{font:inherit;background:#fff;color:#06293f;resize:vertical;min-height:82px;width:100%;border:0;padding:12px 15px;border-radius:10px}footer, .opcoes{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}.opcoes label{margin:0;font-size:15px;font-weight:400}.opcoes input{width:18px;height:18px;vertical-align:middle}small{font-size:14px;color:#cbe0e6}.aviso{color:#ffdf9a;margin-top:10px}#tela{background:#000;position:fixed;inset:0;cursor:none;overflow:hidden}#tela>*{width:100%;height:100%;object-fit:contain;display:block}#tela article{background:linear-gradient(120deg,#03314c,#04544c);white-space:pre-wrap;overflow-wrap:anywhere;font-size:min(6vw,8vh);line-height:1.2;padding:6vmin;display:grid;align-content:center;text-align:center;font-weight:650}#tela.cobrir>*{object-fit:cover}[hidden]{display:none!important}:focus-visible{outline:3px solid #ffda76;outline-offset:5px}
+</style>
+</head>
+<body>
+<main id="painel">
+<header><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="28" height="19" rx="3"/><path d="M10 28h12M16 24v4M13 10v9l8-4.5z"/></svg>PORTO FRANCO &nbsp; / &nbsp; TVs</header>
+<h1>Reprodução local</h1>
+<p>Escolha os arquivos deste computador ou escreva um aviso. Tudo roda em sequência, sem enviar conteúdo para a internet.</p>
+<input id="arquivos" type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" hidden>
+<button id="escolher">Selecionar fotos e vídeos</button>
+<div id="resumo" role="status">JPG, PNG, WebP, GIF, MP4 ou WebM. Ordem pelo nome do arquivo.</div>
+<label for="aviso">Aviso na tela (opcional)</label>
+<textarea id="aviso" maxlength="260" placeholder="Digite o comunicado que deve aparecer na TV."></textarea>
+<div class="opcoes"><label for="segundos">Cada foto ou aviso</label>
+<select id="segundos"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="15">15 s</option><option value="30">30 s</option><option value="60">1 min</option></select>
+<label><input type="checkbox" id="cobrir"> Preencher e cortar bordas</label></div>
+<footer><button id="iniciar" disabled>Exibir em tela cheia</button><small>Vídeos sem som. Clique na tela ou aperte Esc para sair.</small></footer>
+<div id="erro" role="alert" class="aviso"></div>
+</main>
+<section id="tela" aria-label="Reprodução local" hidden></section>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), tela=el("tela");
+let arquivos=[],itens=[],indice=0,atual=null,url="",timer=0,erros=0,rodando=false,trava=null,pedindo=false;
+const tipo=f=>/^(image\/(jpeg|png|webp|gif)|video\/(mp4|webm))$/i.test(f.type);
+function atualizar(){
+  arquivos=Array.from(el("arquivos").files||[]).filter(tipo).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR",{numeric:true}));
+  const n=arquivos.length;
+  el("resumo").textContent=n?n+" arquivo(s) em ordem de nome. Primeiro arquivo • "+arquivos[0].name:"JPG, PNG, WebP, GIF, MP4 ou WebM. Ordem pelo nome do arquivo.";
+  el("iniciar").disabled=!n&&!el("aviso").value.trim();
+  el("erro").textContent=el("arquivos").files.length>n?"Arquivos incompatíveis foram ignorados.":"";
+}
+async function acordar(){
+  if(!rodando||trava||pedindo||document.hidden||!navigator.wakeLock)return;
+  pedindo=true;
+  try{const lock=await navigator.wakeLock.request("screen");if(!rodando)await lock.release();
+    else{trava=lock;lock.addEventListener("release",()=>{if(trava===lock)trava=null})}}catch{}finally{pedindo=false}
+}
+function retirar(){
+  clearTimeout(timer);
+  if(atual){atual.onended=atual.onerror=atual.onload=atual.onplaying=null;atual.pause?.();atual=null}
+  tela.replaceChildren();
+  if(url)URL.revokeObjectURL(url);
+  url="";
+}
+function sair(){
+  if(!rodando)return;
+  rodando=false;retirar();itens=[];
+  if(trava){trava.release().catch(()=>{});trava=null}
+  if(document.fullscreenElement===tela)document.exitFullscreen().catch(()=>{});
+  tela.hidden=true;el("painel").hidden=false;
+}
+function ajustar(){if(atual?.tagName!=="ARTICLE")return;
+  atual.style.fontSize="";
+  for(let i=0;i<40&&atual.scrollHeight>tela.clientHeight;i++){
+    atual.style.fontSize=(parseFloat(getComputedStyle(atual).fontSize)*.9)+"px";
+  }
+}
+function tocar(){
+  if(!rodando)return;
+  retirar();const f=itens[indice];indice=(indice+1)%itens.length;
+  const video=f?.type?.startsWith("video/");
+  const m=atual=document.createElement(f?(video?"video":"img"):"article");
+  const falha=()=>{if(m!==atual)return;
+    if(++erros>=itens.length){el("erro").textContent="Não foi possível exibir a seleção. Tente fotos em JPG ou vídeo MP4 compatível.";sair()}
+    else tocar()
+  };
+  const ok=()=>{if(m!==atual)return;erros=0;clearTimeout(timer);
+    if(!video&&itens.length>1)timer=setTimeout(tocar,Number(el("segundos").value)*1000)
+  };
+  tela.replaceChildren(m);
+  if(!f){m.textContent=el("aviso").value.trim();ajustar();ok();return}
+  timer=setTimeout(falha,30000);m.onerror=falha;
+  if(video){m.muted=true;m.playsInline=true;m.loop=itens.length===1;m.onended=tocar;m.onplaying=ok}
+  else m.onload=ok;
+  m.src=url=URL.createObjectURL(f);
+  if(video)m.play().catch(falha)
+}
+el("escolher").onclick=()=>el("arquivos").click();
+el("arquivos").onchange=el("aviso").oninput=atualizar;
+el("iniciar").onclick=()=>{
+  if(rodando)return;
+  atualizar();if(el("iniciar").disabled)return;
+  itens=arquivos.slice();if(el("aviso").value.trim())itens.unshift(null);
+  tela.classList.toggle("cobrir",el("cobrir").checked);
+  indice=erros=0;rodando=true;el("painel").hidden=true;tela.hidden=false;
+  tela.requestFullscreen?.().catch(()=>{});acordar();tocar();
+};
+tela.onclick=sair;
+document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)sair()});
+document.addEventListener("visibilitychange",acordar);
+window.addEventListener("resize",ajustar);
+window.addEventListener("pagehide",sair);
+window.addEventListener("keydown",e=>{if(rodando&&e.key==="Escape")sair();if(rodando&&e.key==="ArrowRight")tocar()});
+</script>
+</body>
+</html>

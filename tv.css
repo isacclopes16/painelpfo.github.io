@@ -76,3 +76,7 @@ iframe{background:white;cursor:auto}
 #teste{z-index:4}
 #filmeLocal{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none;background:#000}
 #filmeLocal video{position:absolute;object-fit:contain}
+
+#local{display:block;width:fit-content;color:#a4ffdb;font-size:clamp(14px,2.15vh,26px);font-weight:650;text-underline-offset:4px;padding:.4em 0}
+.previa #local{display:none}
+@media(max-height:560px){#entrada .inicio{top:54%}#local{font-size:13px;padding:0}#usar #nova{padding:.5em 0}}
