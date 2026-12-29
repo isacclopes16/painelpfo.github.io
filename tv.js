@@ -58,7 +58,7 @@ async function requisicao(rota, dados) {
       body:dados?JSON.stringify(dados):undefined
     });
     if(r.status===402||r.status===429){
-      aguardarAte=Date.now()+120000;
+      aguardarAte=Date.now()+(r.status===402?600000:120000);
     }
     if (!r.ok) throw new Error("HTTP "+r.status);
     return await r.json();
@@ -82,11 +82,12 @@ async function conteudo(b,dados) {
     if (i.tipo==="web" && !previa) {
       try { i.endereco=PFO.endereco(await PFO.decifrar(segredo,i.url)); } catch { i.endereco=null; }
     }
-    i.cache=JSON.stringify([i.id,i.titulo,i.tipo,i.imagem_path,i.texto,i.cor,i.layout,i.url,!!i.endereco,i.recarregar_min]);
+    i.cache=JSON.stringify([i.id,i.titulo,i.tipo,i.imagem_path,i.atualizado_em,i.texto,i.cor,i.layout,i.url,!!i.endereco,i.recarregar_min]);
     return i;
   }));
 }
 function limpar() {
+  for(const z of [...zonas,pano])z?.depurar(new Set());
   avisos.limpar();filmes?.limpar();longos?.limpar();emLongo=false;
   receptor?.encerrar();
   $("telas").replaceChildren(); $("painel").replaceChildren();
@@ -97,7 +98,7 @@ function online(ok) {
   if (ok) { falhas=0; $("alerta").hidden=true; return; }
   falhas++;
   if (!bloco) {
-    if(aguardarAte>Date.now())entrada("Serviço temporariamente limitado",codigo,"Mantenha a tela aberta. A conexão será tentada novamente em dois minutos.");
+    if(aguardarAte>Date.now())entrada("Serviço temporariamente limitado",codigo,"Mantenha a tela aberta. A conexão será tentada automaticamente em alguns minutos.");
     else entrada("Sem conexão",codigo,"Confira a rede. Tentando reconectar automaticamente.");
     $("voltar").hidden=false;
   } else {
@@ -175,6 +176,75 @@ async function sincronizar() {
     repetir=false;timer=setTimeout(sincronizar,atraso);
   }
 }
+// Somente fotos e vídeos do bucket público. Nunca guardar tokens ou slides privados aqui.
+const midiaPFO=(()=>{
+  const nome='pfo-publica-v1', max=128*1024*1024, arquivo=48*1024*1024;
+  const emCurso=new Map();
+  async function obter(url,rev,tipo){
+    if(!url.startsWith(cfg.url+'/storage/v1/object/public/'+cfg.bucket+'/')||url.includes('?')||url.includes('#'))throw Error('Origem');
+    const id=url+'?rev='+encodeURIComponent(rev);
+    if(emCurso.has(id))return emCurso.get(id);
+    async function ler(){
+      let cache;
+      try{
+        cache=await caches.open(nome);
+        const r=await cache.match(id);
+        if(r&&Number(r.headers.get('x-expira'))>Date.now()&&r.headers.get('content-type')?.startsWith(tipo+'/'))return await r.blob()
+      }catch{}
+      const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-cache',redirect:'error',signal:AbortSignal.timeout(90000)});
+      if([402,429].includes(r.status))aguardarAte=Math.max(aguardarAte,Date.now()+600000);
+      if(r.status!==200||!r.headers.get('content-type')?.toLowerCase().startsWith(tipo+'/'))throw Error('Arquivo indisponível');
+      if(Number(r.headers.get('content-length'))>arquivo){await r.body?.cancel();return null}
+      const blob=await r.blob();if(!blob.size)throw Error('Vazio');
+      if(cache&&blob.size<=arquivo)try{
+        let total=blob.size;
+        const antigas=[];
+        for(const k of await cache.keys()){
+          const obj=await cache.match(k);if(!obj)continue;
+          const fim=Number(obj.headers.get('x-expira')),n=Number(obj.headers.get('x-tamanho'));
+          if(!n||!(fim>Date.now())){await cache.delete(k);continue}
+          total+=n;antigas.push({k,fim,n})
+        }
+        for(const a of antigas.sort((a,b)=>a.fim-b.fim)){
+          if(total<=max)break;
+          await cache.delete(a.k);total-=a.n
+        }
+        await cache.put(id,new Response(blob,{headers:{'Content-Type':blob.type,'X-Expira':String(Date.now()+24*3600000),'X-Tamanho':String(blob.size)}}))
+      }catch{}
+      return blob
+    }
+    const job=typeof navigator!=='undefined'&&navigator.locks?.request?navigator.locks.request(nome,ler):ler();
+    emCurso.set(id,job);
+    try{return await job}finally{emCurso.delete(id)}
+  }
+  return {obter}
+})();
+function anexarMidia(el,item){
+  const video=item.tipo==='video',url=urlImg(item.imagem_path);
+  let temporizador,local,encerrado=false,erros=0;
+  function liberar(){if(local){URL.revokeObjectURL(local);local=null}}
+  el._encerrar=()=>{encerrado=true;clearTimeout(temporizador);liberar()};
+  async function carregar(){
+    if(encerrado)return;
+    const m=document.createElement(video?'video':'img');
+    if(video){m.muted=true;m.loop=true;m.playsInline=true;m.preload='auto'}
+    else{m.className='foto';m.alt=item.titulo}
+    let pendente=false;
+    const falha=()=>{
+      if(encerrado||pendente)return;
+      pendente=true;liberar();
+      aviso(el,'Mídia indisponível','Tentando novamente em alguns minutos.');
+      temporizador=setTimeout(carregar,Math.max(aguardarAte-Date.now(),Math.min(900000,120000*2**erros++)))
+    };
+    try{
+      const b=await midiaPFO.obter(url,item.atualizado_em||item.criado_em||item.id,video?'video':'image');
+      if(encerrado)return;
+      m.onerror=falha;el.replaceChildren(m);m.src=b?(local=URL.createObjectURL(b)):url;
+    }catch{falha()}
+  }
+  carregar()
+}
+
 function aviso(el,titulo,detalhe) {
   const caixa=document.createElement("div"); caixa.className="mensagem";
   caixa.append(texto("h1","",titulo),texto("p","",detalhe)); el.replaceChildren(caixa);
@@ -227,20 +297,7 @@ function criar(item) {
     TVRender.montar(caixa,item.layout,urlImg);
     el.append(caixa);
   } else if (item.tipo==="imagem" || item.tipo==="video") {
-    const video=item.tipo==="video";
-    const m=document.createElement(video?"video":"img");
-    if (video) { m.muted=true; m.loop=true; m.playsInline=true; m.preload="auto"; }
-    else { m.className="foto"; m.alt=item.titulo; }
-    m.onerror=()=>{
-      if (el._tentativa) return;
-      el._tentativa=true;
-      aviso(el,"Mídia indisponível","Confira o arquivo no painel. Tentando novamente em 30 segundos.");
-      setTimeout(()=>{
-        if (!el.isConnected) return;
-        el._tentativa=false; el.replaceChildren(m); m.src=urlImg(item.imagem_path);
-      },30000);
-    };
-    m.src=urlImg(item.imagem_path); el.append(m);
+    anexarMidia(el,item);
   } else {
     el.classList.add("comunicado");
     el.style.backgroundColor=item.cor || "#0b5d3b";
@@ -315,10 +372,11 @@ class Zona {
     if (!this.barra.hidden) this.barra.style.transform="scaleX("+sel.progresso+")";
   }
   depurar(validas) {
-    this.cache.forEach((el,k)=>{ if (!validas.has(k)) { el.remove(); this.cache.delete(k); } });
+    this.cache.forEach((el,k)=>{ if (!validas.has(k)) { el._encerrar?.(); el.remove(); this.cache.delete(k); } });
   }
 }
 function montar() {
+  for(const z of [...zonas,pano])z?.depurar(new Set());
   const {c,r,n}=PFO.grade(bloco.grade);
   const raiz=$("telas"),g=$("gradeTeste");
   raiz.replaceChildren(); g.replaceChildren(); zonas=[];

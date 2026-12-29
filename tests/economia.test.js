@@ -66,7 +66,7 @@ test("recusa chave para arquivo mutável, caminho de outro serviço ou origem di
  assert.ok(id(slide(1)+"1",base));assert.equal(id(slide(1)+"2",base),id(slide(1)+"1",base));
  for(const u of [slide(1).split("?")[0],slide(1).replace("tv-slides","outro"),"https://outro.example.invalid/1.webp"])assert.equal(id(u,base),null);
 });
-test("402 aguarda dois minutos mesmo com sinais de atualização",async()=>{
+test("402 aguarda dez minutos mesmo com sinais de atualização",async()=>{
  const e=ambiente(),{ctx}=e.janela();
  const el={append(){},style:{},classList:{remove(){},add(){}},replaceChildren(){},hidden:true};
  Object.assign(ctx,{location:{href:"https://painel.example.invalid/?t=ZZZZ",hash:"",search:"?t=ZZZZ"},window:{TV_CONFIG:{url:base,fuso:"America/Sao_Paulo"}},document:{getElementById:()=>el,body:el,hidden:true,querySelector:()=>null,createElement:()=>el,addEventListener(){}},addEventListener(){},setTimeout:()=>0,setInterval:()=>0});
@@ -75,5 +75,5 @@ test("402 aguarda dois minutos mesmo com sinais de atualização",async()=>{
  await new Promise(setImmediate);
  for(let i=0;i<120;i++){e.hora=inicio+1000*i;await ctx.sincronizar()}
  assert.equal(e.permissoes,1);
- e.hora+=1001;await ctx.sincronizar();assert.equal(e.permissoes,2);
+ e.hora+=1001;await ctx.sincronizar();assert.equal(e.permissoes,1);e.hora=inicio+600001;await ctx.sincronizar();assert.equal(e.permissoes,2);
 });
