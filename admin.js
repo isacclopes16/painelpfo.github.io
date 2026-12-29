@@ -102,6 +102,16 @@ $("btnImportar").onclick=async()=>{
 
 /* ---------- LOGIN ---------- */
 let modoGestor;
+function erroDeAcesso(codigo,padrao){
+ const ajuda=$("localTV");
+ if(Number(codigo)===402){
+   msg($("msgLogin"),"O serviço online atingiu a cota de tráfego. O login está bloqueado pelo provedor. Use o modo local para exibir os arquivos deste computador.","erro");
+   ajuda.hidden=false;
+ }else if(Number(codigo)===429){
+   msg($("msgLogin"),"Há muitas tentativas. Aguarde alguns minutos ou use o modo local.","erro");
+   ajuda.hidden=false;
+ }else msg($("msgLogin"),padrao,"erro");
+}
 function perfilLogin(gestor){
   modoGestor=gestor;
   $("admLogin").classList.toggle("sel",!gestor);
@@ -118,7 +128,7 @@ $("formLogin").addEventListener("submit", async e => {
     const email=$("email").value.trim();
     const conta=modoGestor?await (await import("./id-login.mjs")).loginTV(email):email;
     const {error}=await sb.auth.signInWithPassword({email:conta,password:$("senha").value});
-    if(error) return msg($("msgLogin"),error.status===400?"Confira o perfil, o e-mail e a senha.":"Tente novamente em alguns instantes.","erro");
+    if(error) return erroDeAcesso(error.status,error.status===400?"Confira o perfil, o e-mail e a senha.":"O serviço de login não respondeu. Tente mais tarde.");
     $("senha").value="";
     await entrar();
   } catch { msg($("msgLogin"),"Falha de conexão. Atualize a página e tente de novo.","erro"); }
@@ -128,8 +138,8 @@ $("formLogin").addEventListener("submit", async e => {
 async function entrar() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return;
-  const {data:admin,error}=await sb.rpc("tv_is_admin");
-  if(error) return msg($("msgLogin"),"Não foi possível consultar a permissão. Tente novamente.","erro");
+  const {data:admin,error,status:codigo}=await sb.rpc("tv_is_admin");
+  if(error) return erroDeAcesso(codigo,"Não foi possível consultar a permissão. Tente novamente.");
   if (!admin) {
     const perfil=await sb.rpc("tv_perfil_portal");
     if(perfil.data) return location.replace("publicar.html?v=10");
