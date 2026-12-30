@@ -2,7 +2,7 @@
 // Não persistir URLs assinadas, códigos de tela nem imagens em claro.
 (() => {
   "use strict";
-  const nome="pfo-slides-v1", validade=86400000, max=5242880;
+  const nome="pfo-slides-v1", validade=604800000, max=5242880;
   const sha=texto=>crypto.subtle.digest("SHA-256",new TextEncoder().encode(texto));
   const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,"0")).join("");
   const id=x=>/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/i.test(x);

@@ -1,6 +1,6 @@
 "use strict";
 const cfg = window.TV_CONFIG;
-const sb=supabase.createClient(cfg.url,cfg.key,{auth:{detectSessionInUrl:false}});
+const sb=PFOApi;
 const $ = id => document.getElementById(id);
 
 const CORES = ["#0b5d3b", "#1e3a8a", "#7c2d12", "#991b1b", "#6b21a8", "#0f766e", "#1f2937", "#b45309"];
@@ -142,12 +142,12 @@ async function entrar() {
   if(error) return erroDeAcesso(codigo,"Não foi possível consultar a permissão. Tente novamente.");
   if (!admin) {
     const perfil=await sb.rpc("tv_perfil_portal");
-    if(perfil.data) return location.replace("publicar.html?v=10");
+    if(perfil.data) return location.replace("publicar.html?v=17");
     await sb.auth.signOut({scope:"local"});
     $("telaLogin").classList.remove("esconde"); $("telaSistema").classList.add("esconde");
     return msg($("msgLogin"), "Seu usuário não tem permissão.", "erro");
   }
-  if(new URLSearchParams(location.search).has("gestao"))return location.replace("publicar.html?v=10#gestores");
+  if(new URLSearchParams(location.search).has("gestao"))return location.replace("publicar.html?v=17#gestores");
   const acessoVideo=await sb.rpc("tv_perfil_portal");
   donoVideo=acessoVideo.data?.dono===true;
   $("btnFilme").hidden=$("filmeGrande").hidden=!donoVideo;
@@ -261,7 +261,7 @@ $("copiarCmd").onclick=()=>copiar($("cmdUm").textContent,$("copiarCmd"));
 function desenharMapa() { desenharMuro(); }
 
 /* ---------- PAREDE DE TVs ---------- */
-const ligada = t => Date.now() - new Date(t.visto_em).getTime() < 45000;
+const ligada = t => Date.now() - new Date(t.visto_em).getTime() < 240000;
 const gradeDe = b => { const m = (b.grade || "2x1").match(/(\d+)x(\d+)/); return { c: +m[1], r: +m[2], n: +m[1] * +m[2] }; };
 
 async function carregarParede() {
@@ -424,9 +424,9 @@ async function copiar(s,alvo) {
   } catch { prompt("Copie o link ou atalho com Ctrl + C",s); }
 }
 function marcarCanal(direto) {
-  $("canal").textContent=direto?"Tempo real":"Consulta de reserva";
+  $("canal").textContent=direto?"Tempo real":"Atualização automática";
   $("canal").className="estado"+(direto?" ok":"");
-  $("canal").title=direto?"Painel conectado ao canal de atualização.":"O canal em tempo real ainda não conectou. As TVs também consultam o banco.";
+  $("canal").title=direto?"Painel conectado ao canal de atualização.":"As TVs verificam a versão a cada 30 segundos.";
 }
 function ativarPainel() {
   marcarCanal(false);
@@ -567,7 +567,7 @@ async function selecionarBloco(id) {
 }
 setInterval(()=>{
   if (!$("telaSistema").classList.contains("esconde") && !document.hidden && !$("edicao").open) carregarParede();
-},25000);
+},120000);
 function abrirEditor(n=null) {
   if (!$("edicao").open) $("edicao").showModal();
   $("edicao").scrollTop=0; $("agenda").open=false;msg($("msgForm"),"");

@@ -8,16 +8,16 @@
 <link rel="icon" href="marca/adm-azul.webp" type="image/webp">
 <link rel="stylesheet" href="admin.css?v=10">
 <script defer src="vendor/supabase-2.120.1.js"></script>
-<script defer src="config.js"></script>
+<script defer src="config.js"></script><script src="rede.js?v=17" defer></script>
 <script defer src="render.js"></script>
 <script defer src="painel.js?v=3"></script>
 <script defer src="acesso.js?v=4"></script>
 <script defer src="imagens.js?v=5"></script>
 <script defer src="filmes.js?v=10"></script>
 <script defer src="video-longo.js?v=12"></script>
-<script defer src="admin.js?v=15"></script>
-<script defer src="gestao-tv.js?v=10"></script>
-<script defer src="acesso-admin.js?v=5"></script>
+<script defer src="admin.js?v=17"></script>
+<script defer src="gestao-tv.js?v=17"></script>
+<script defer src="acesso-admin.js?v=17"></script>
 </head>
 <body>
 <section id="telaLogin">
@@ -29,7 +29,7 @@
     <form id="formLogin">
       <div class="linhaTit">Acesso individual</div>
       <h2>Entrar no painel</h2>
-      <p>Selecione o seu perfil de acesso.</p>
+      <p>Selecione o seu perfil de acesso. · TV 17</p>
       <div class="seg" id="tipoLogin"><button type="button" class="sel" id="admLogin">Administrador</button><button type="button" id="gestorLogin">Gestor ou RH</button></div>
       <label for="email">E-mail</label>
       <input type="email" id="email" required autocomplete="username" placeholder="seu@email.com">
@@ -45,7 +45,7 @@
 <section id="telaSistema" class="esconde">
   <header class="topo">
     <div class="assinatura"><img src="marca/adm-branco.webp" alt="ADM"> <span>Porto Franco</span></div>
-    <nav class="navegacao"><a aria-current="page" href="admin.html?v=13">Programação</a><a href="publicar.html?v=9">Comunicados</a><a href="publicar.html?v=9#gestores">Gestores</a></nav>
+    <nav class="navegacao"><a aria-current="page" href="admin.html?v=17">Programação</a><a href="publicar.html?v=17">Comunicados</a><a href="publicar.html?v=17#gestores">Gestores</a></nav>
     <div class="dir"><span id="usuario"></span><button class="btn peq" id="senhaPessoal">Minha senha</button><button class="btn peq" id="btnSair">Sair</button></div>
   </header>
   <main class="conteudo">
@@ -153,8 +153,8 @@
     <form id="senhaAdmin">
       <h2>Minha senha <button class="btn peq" type="button" data-fechar>Fechar</button></h2>
       <p class="linhaTit">Administrador conectado</p><p id="loginAtual"></p>
-      <p class="ajuda">Defina uma nova senha para o seu login. A mudança também vale em outros aplicativos que utilizem a mesma conta de autenticação.</p>
-      <label for="novaAdm">Nova senha · mínimo de 12 caracteres</label>
+      <p class="ajuda">Defina uma nova senha para o seu login. A mudança vale só para o painel das TVs.</p>
+      <label for="atualAdm">Senha atual</label><input type="password" id="atualAdm" required autocomplete="current-password"><label for="novaAdm">Nova senha · mínimo de 12 caracteres</label>
       <input id="novaAdm" type="password" minlength="12" required autocomplete="new-password">
       <label for="repitaAdm">Confirme a nova senha</label>
       <input id="repitaAdm" type="password" required autocomplete="new-password">

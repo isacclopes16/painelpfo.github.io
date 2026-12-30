@@ -41,30 +41,9 @@ function iniciar() {
 }
 function navegar(c) { location.replace("./?t="+encodeURIComponent(c.toUpperCase())); }
 $("usar").onsubmit=e=>{ e.preventDefault(); navegar($("digitar").value.trim()); };
-$("nova").onclick=async()=>{
-  $("nova").disabled=true;
-  try { navegar(await rpc("tv_nova_tela",{})); }
-  catch { $("dica").textContent="Não foi possível gerar o código. Confira a conexão com o Supabase e tente novamente."; }
-  finally { $("nova").disabled=false; }
-};
-// Só a chave pública do projeto. Nenhum token da sessão do painel é usado pelas TVs.
-async function requisicao(rota, dados) {
-  const ac=new AbortController();
-  const timeout=setTimeout(()=>ac.abort(),12000);
-  try {
-    const r=await fetch(cfg.url+"/rest/v1/"+rota,{
-      method:dados?"POST":"GET",cache:"no-store",credentials:"omit",signal:ac.signal,
-      headers:{apikey:cfg.key,...(dados?{"Content-Type":"application/json"}:{})},
-      body:dados?JSON.stringify(dados):undefined
-    });
-    if(r.status===402||r.status===429){
-      aguardarAte=Date.now()+(r.status===402?600000:120000);
-    }
-    if (!r.ok) throw new Error("HTTP "+r.status);
-    return await r.json();
-  } finally { clearTimeout(timeout); }
-}
-const rpc=(nome,args)=>requisicao("rpc/"+nome,args);
+$("nova").textContent="Criar link pelo painel administrativo";
+$("nova").onclick=()=>location.assign("admin.html?v=17");
+let versaoRede="",renovarRede=0;
 function acessarChave(id) {
   if (previa) return null;
   const nome="pfo.relatorio."+id;
@@ -106,13 +85,6 @@ function online(ok) {
     $("alerta").hidden=false;
   }
 }
-async function buscar(ref) {
-  const campos="id,titulo,tipo,imagem_path,texto,cor,duracao_seg,ordem,criado_em,atualizado_em,layout,url,telas,parede,recarregar_min,data_inicio,data_fim";
-  const col="id,codigo,nome,grade,parede_min,relogio,parede_agora_ate,tv_informativos("+campos+")";
-  const [b]=await requisicao("tv_blocos?select="+col+(ref?"&codigo=eq."+encodeURIComponent(ref):"")+
-    "&order=id&limit=1&tv_informativos.order=ordem.asc,criado_em.desc,id.asc");
-  return b;
-}
 async function sincronizar() {
   if (consultando) { repetir=true; return; }
   clearTimeout(timer);
@@ -121,29 +93,17 @@ async function sincronizar() {
   ultimoInicio=Date.now();
   consultando=true;
   try {
-    const refAnterior=bloco?.codigo || blocoURL;
-    // Ao receber o aviso, buscar a programação e a identificação em paralelo.
-    const adiantada=ultimoSinal && refAnterior ? buscar(refAnterior).catch(()=>null) : null;
+    const r=await fetch(cfg.url+"/tv",{method:"POST",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout(18000),body:JSON.stringify({codigo,bloco:blocoURL,rev:!bloco||ultimoSinal||Date.now()>renovarRede?"":versaoRede})});
+    if(!r.ok){if([402,429].includes(r.status))aguardarAte=Date.now()+600000;throw Error()}
     ultimoSinal=0;
-    let ref=blocoURL, numero=posURL, nova;
-    if (codigo) {
-      const t=await rpc("tv_tela",{p_codigo:codigo});
-      if (!t?.existe || !t.bloco || !t.posicao) {
-        limpar(); online(true);
-        entrada(t?.existe?"Aguardando posição":"Código não cadastrado",codigo,
-          t?.existe?"No painel, abra Configurar TVs e escolha este código na posição correta.":"Confira o código no painel ou conecte esta TV novamente.");
-        $("voltar").hidden=false; return;
-      }
-      identificando=!!t.identificar; ref=t.bloco;numero=t.posicao;nova=t.versao;
-      if (bloco && (bloco.codigo!==ref || numero!==pos)) limpar();
-    } else {
-      nova=await requisicao("rpc/tv_versao"+(ref?"?p_bloco="+encodeURIComponent(ref):""));
+    const t=await r.json();
+    if(!t.existe||!t.bloco||(codigo&&!t.posicao)){
+      limpar();online(true);entrada(t.existe?"Aguardando posição":"Código não cadastrado",codigo,"Confira o vínculo no painel.");$("voltar").hidden=false;return;
     }
-    const assinatura=[ref,numero,nova,formatoDia.format(Date.now())].join("/");
-    const forcarAvisos=!bloco||assinatura!==versao||!!adiantada;
-    if (!bloco || assinatura!==versao || adiantada || Date.now()-ultimaHora>900000) {
-      let b=ref===refAnterior && adiantada ? await adiantada : null;
-      if (!b) b=await buscar(ref);
+    const numero=codigo?t.posicao:posURL;
+    identificando=!!t.identificar;
+    if(t.dados){
+      let b=t.dados;
       if (!b || !Number.isInteger(numero) || numero<0 || numero>PFO.grade(b.grade).n) {
         limpar(); online(true);
         entrada("Posição indisponível",codigo,"Confira o bloco e a quantidade de TVs no painel.");
@@ -160,10 +120,10 @@ async function sincronizar() {
       if (mudou) montar();
       tique();
       // Nunca confirmar uma revisão com um resultado adiantado anterior à leitura da revisão.
-      versao=adiantada && assinatura!==versao ? "" : assinatura;
+      versaoRede=t.versao;renovarRede=Date.now()+900000;avisos.receber(b,t.avisos);
       ultimaHora=Date.now(); recebida=true;
     }
-    avisos.ler(bloco,forcarAvisos);
+    if(previa)avisos.ler(bloco,false);else avisos.confirmar();
     $("teste").hidden=!(identificando || (previa && testePrevia>Date.now()));
     $("entrada").hidden=true; document.body.classList.add("reproduzindo");
     online(true);
@@ -172,7 +132,7 @@ async function sincronizar() {
     consultando=false;
     const atraso=Math.max(aguardarAte-Date.now(),
       falhas?Math.min(120000,3000*2**Math.min(falhas-1,6)):
-      repetir?600:identificando?4000:!bloco?8000:previa?45000:direto?18000:16000);
+      repetir?600:identificando?4000:!bloco?60000:previa?60000:30000);
     repetir=false;timer=setTimeout(sincronizar,atraso);
   }
 }
@@ -209,7 +169,7 @@ const midiaPFO=(()=>{
           if(total<=max)break;
           await cache.delete(a.k);total-=a.n
         }
-        await cache.put(id,new Response(blob,{headers:{'Content-Type':blob.type,'X-Expira':String(Date.now()+24*3600000),'X-Tamanho':String(blob.size)}}))
+        await cache.put(id,new Response(blob,{headers:{'Content-Type':blob.type,'X-Expira':String(Date.now()+7*24*3600000),'X-Tamanho':String(blob.size)}}))
       }catch{}
       return blob
     }
@@ -442,7 +402,7 @@ let lock=null;
 const buildAtual=Number(document.querySelector('meta[name="pfo-build"]')?.content);
 let verificandoBuild=false;
 async function verificarPublicacao(){
-  if (!buildAtual || verificandoBuild || !navigator.onLine || (recebida && falhas) || longos?.ativo()) return;
+  if (!buildAtual || verificandoBuild || !navigator.onLine || longos?.ativo()) return;
   verificandoBuild=true;
   try {
     const url=new URL("./index.html",location.href);
@@ -474,9 +434,7 @@ if (!codigo && !blocoURL && !params.has("tela")) iniciar();
 else {
   sincronizar(); manterLigada();
   if (window.supabase) {
-    const cliente=supabase.createClient(cfg.url,cfg.key,{auth:{
-      storageKey:"pfo_tv_visitante",persistSession:false,autoRefreshToken:false,detectSessionInUrl:false
-    }});
+    const cliente=PFOApi;
     if(codigo && !previa && window===top){
       receptor=CriarReceptorTV(cliente,codigo,()=>{
         chavePendente=null;versao="";ultimoSinal=Date.now();sincronizar();
@@ -504,7 +462,7 @@ else {
     history.replaceState(null,"",location.pathname+location.search);
     chavePendente=nova;versao="";ultimoSinal=Date.now();sincronizar();
   });
-  addEventListener("storage",e=>{ if (e.key?.startsWith("pfo.relatorio.")) { versao=""; sincronizar(); } });
+  addEventListener("storage",e=>{ if (e.key?.startsWith("pfo.relatorio.")) { versaoRede=""; sincronizar(); } });
   document.addEventListener("visibilitychange",()=>{if (!document.hidden){manterLigada();sincronizar();tique();}});
   document.addEventListener("click",()=>{
     if (!previa && recebida && $("entrada").hidden && !document.fullscreenElement)

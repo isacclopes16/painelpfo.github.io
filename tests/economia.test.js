@@ -15,7 +15,7 @@ function ambiente(){
     const item={inicio:"2026-12-29",fim:"2026-12-30",atualizado_em:new Date(inicio).toISOString(),id:"x",posicao:1,bloco:1,paginas,segundos:10};
     return Response.json({avisos:e.ativo?[item]:[]},{status:e.situacao});
    }
-   if(u.includes('/rest/v1/')){e.permissoes++;return new Response(null,{status:402})}
+   if(u.endsWith('/tv')){e.permissoes++;return new Response(null,{status:402})}
    e.n++;return new Response(webp,{headers:{"content-type":"image/webp"}});
  };
  class Relogio extends Date {static now(){return e.hora}}

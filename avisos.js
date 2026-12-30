@@ -82,7 +82,7 @@
         if(a.proxima)acervo.obter(a.proxima).catch(()=>{});
       }
     }
-    return {limpar,ler,exibir};
+    return {limpar,ler,exibir,confirmar(){if(itens.length)expira=Date.now()+180000},receber(b,a){ref=b.id;if(!previa)guardar(a||[])}};
   }
   globalThis.AvisosTV={selecionar,player};
 })();
